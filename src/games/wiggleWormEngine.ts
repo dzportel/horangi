@@ -208,7 +208,11 @@ export class WiggleWormEngine {
         this.status(`🎉 Game ready! Code: ${code} — a friend is joining…`);
         net.onPeerJoined(() => this.onFriendJoinedOnline());
       } else {
-        this.status('✅ Connected! Waiting for the race to start…');
+        this.status('✅ Connected! Race starting…');
+        this.mode = 'guest';
+        this.resetOnlineRace();
+        document.getElementById('wig-setup')?.classList.add('hidden');
+        this.startGame();
       }
     }).catch((e) => this.status((e as Error)?.message || '😵 Quick match failed. Try again!'));
   }
