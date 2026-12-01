@@ -67,7 +67,7 @@ export class WhackAMoleEngine {
           pointer-events: none; z-index: 4;
         }
         .wam-hole::after {
-          content: ''; position: absolute; left: 7%; right: 7%; bottom: 0; height: 40%;
+          content: ''; position: absolute; left: 7%; right: 7%; bottom: 0; height: 32%;
           border-radius: 0 0 46% 46% / 0 0 100% 100%;
           background: linear-gradient(180deg, rgba(75,36,9,0) 0%, #5b2c0a 55%, #3f1e07 100%);
           border-top: 2px solid rgba(255,200,130,0.35);
@@ -77,13 +77,13 @@ export class WhackAMoleEngine {
           position: absolute; left: 0; right: 0; bottom: 0; height: 100%;
           display: flex; align-items: flex-end; justify-content: center;
           font-size: var(--wam-emoji, 3rem); line-height: 1;
-          transform: translateY(66%) scale(0.9);
+          transform: translateY(120%) scale(0.82);
           transform-origin: 50% 100%;
-          transition: transform 0.17s cubic-bezier(0.34, 1.56, 0.64, 1);
-          will-change: transform; z-index: 2;
-          filter: drop-shadow(0 4px 3px rgba(0,0,0,0.45));
+          transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+          will-change: transform; z-index: 5;
+          filter: drop-shadow(0 5px 4px rgba(0,0,0,0.45));
         }
-        .wam-hole.up .wam-mole { transform: translateY(6%) scale(1); }
+        .wam-hole.up .wam-mole { transform: translateY(-4%) scale(1.06); }
         .wam-mole.golden { filter: drop-shadow(0 0 12px #fbbf24) drop-shadow(0 4px 3px rgba(0,0,0,0.45)); }
         .wam-hole.hit { animation: wam-flash 0.22s ease; }
         @keyframes wam-flash { 0% { filter: brightness(1.7); } 100% { filter: brightness(1); } }
@@ -100,33 +100,33 @@ export class WhackAMoleEngine {
           to { opacity: 0; transform: translate(-50%, -34px); }
         }
         .wam-hammer {
-          position: absolute; width: 96px; height: 128px; pointer-events: none; z-index: 6; opacity: 0;
-          transform: translate(-16px, -112px) rotate(-58deg);
-          transform-origin: 16px 112px;
+          position: absolute; width: 118px; height: 118px; pointer-events: none; z-index: 6; opacity: 0;
+          transform-origin: 75% 92%;
         }
-        .wam-hammer.smack { animation: wam-smack 0.42s cubic-bezier(0.3, 0.7, 0.4, 1) forwards; }
+        .wam-hammer.smack { animation: wam-smack 0.48s cubic-bezier(0.34, 1.4, 0.5, 1) forwards; }
         .wam-hammer-head {
-          position: absolute; left: 0; bottom: 0; width: 56px; height: 36px; border-radius: 10px;
-          background: linear-gradient(180deg, #f8fafc, #cbd5e1 55%, #94a3b8);
-          border: 3px solid #475569;
-          box-shadow: inset 0 5px 6px rgba(255,255,255,0.8), inset 0 -6px 8px rgba(0,0,0,0.25), 0 6px 10px rgba(0,0,0,0.35);
+          position: absolute; left: 0; top: 34px; width: 66px; height: 48px; border-radius: 13px;
+          background: linear-gradient(160deg, #ffffff 0%, #e2e8f0 45%, #b8c2cf 100%);
+          border: 4px solid #475569;
+          box-shadow: inset 0 7px 9px rgba(255,255,255,0.9), inset 0 -9px 12px rgba(0,0,0,0.28), 0 10px 16px rgba(0,0,0,0.35);
         }
         .wam-hammer-head::after {
-          content: ''; position: absolute; top: 6px; right: 9px; width: 13px; height: 8px;
-          border-radius: 4px; background: rgba(255,255,255,0.85);
+          content: ''; position: absolute; top: 8px; left: 10px; width: 22px; height: 9px;
+          border-radius: 5px; background: rgba(255,255,255,0.9);
         }
         .wam-hammer-handle {
-          position: absolute; left: 40px; bottom: 30px; width: 16px; height: 100px;
-          border-radius: 8px; background: linear-gradient(90deg, #b45309, #78350f);
-          border: 2px solid #5b2c0a; transform-origin: bottom center; transform: rotate(42deg);
-          box-shadow: inset -3px 0 4px rgba(0,0,0,0.3);
+          position: absolute; left: 54px; top: 62px; width: 18px; height: 58px; border-radius: 9px;
+          background: linear-gradient(90deg, #f59e0b, #b45309 55%, #7c2d12);
+          border: 3px solid #5b2c0a;
+          transform-origin: top center; transform: rotate(36deg);
+          box-shadow: inset -3px 0 5px rgba(0,0,0,0.3);
         }
         @keyframes wam-smack {
-          0%   { transform: translate(-16px, -112px) rotate(-58deg); opacity: 0; }
-          15%  { opacity: 1; }
-          45%  { transform: translate(-16px, -112px) rotate(20deg); }
-          62%  { transform: translate(-16px, -112px) rotate(6deg); }
-          100% { transform: translate(-16px, -112px) rotate(-58deg); opacity: 0; }
+          0%   { transform: rotate(-52deg) scale(0.9); opacity: 0; }
+          12%  { opacity: 1; }
+          50%  { transform: rotate(6deg) scale(1); opacity: 1; }
+          64%  { transform: rotate(-4deg) scale(1); opacity: 1; }
+          100% { transform: rotate(-52deg) scale(0.9); opacity: 0; }
         }
         .wam-impact {
           position: absolute; width: 84px; height: 84px; margin: -42px 0 0 -42px; border-radius: 50%;
@@ -267,7 +267,7 @@ export class WhackAMoleEngine {
     const size = Math.max(200, Math.min(w, h, 560));
     board.style.width = `${size}px`;
     board.style.height = `${size}px`;
-    board.style.setProperty('--wam-emoji', `${Math.round((size / 3) * 0.46)}px`);
+    board.style.setProperty('--wam-emoji', `${Math.round((size / 3) * 0.78)}px`);
 
     const base = document.getElementById('wam-base');
     if (base) {
@@ -443,8 +443,8 @@ export class WhackAMoleEngine {
     const hammer = document.createElement('div');
     hammer.className = 'wam-hammer';
     hammer.innerHTML = '<div class="wam-hammer-head"></div><div class="wam-hammer-handle"></div>';
-    hammer.style.left = `${cx}px`;
-    hammer.style.top = `${cy}px`;
+    hammer.style.left = `${cx - 33}px`;
+    hammer.style.top = `${cy - 58}px`;
     fx.appendChild(hammer);
     requestAnimationFrame(() => hammer.classList.add('smack'));
     const hammerTimer = window.setTimeout(() => hammer.remove(), 470);
