@@ -1,0 +1,25 @@
+{
+  "name": "dzp",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.3",
+    "@types/canvas-confetti": "^1.9.0",
+    "lucide": "^1.59.0",
+    "tailwindcss": "^4.3.3",
+    "typescript": "~6.0.2",
+    "vite": "^8.3.0"
+  },
+  "dependencies": {
+    "@types/three": "^0.186.0",
+    "canvas-confetti": "^1.9.4",
+    "peerjs": "^1.5.5",
+    "three": "^0.186.1"
+  }
+}

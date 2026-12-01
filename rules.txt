@@ -1,0 +1,29 @@
+Yutnori (윷놀이) is a classic Korean traditional board game traditionally played during Seollal (Korean Lunar New Year). It is easy to learn, highly strategic, and relies on throwing four wooden sticks called yut (윷).1. Game Setup & ComponentsThe Board (Mal-pan): A grid with 29 spots (4 outer corner squares, 20 outer path dots, and 5 interior center dots).The Sticks (Yut): 4 semi-cylindrical wooden sticks. Each stick has a flat side and a curved side.The Tokens (Mal): Each team gets 4 tokens (often colored markers, buttons, or coins).Players: Played between two teams or two individual players.2. Core Rules & Scoring (The Stick Throws)Players take turns tossing all 4 sticks onto a mat or padded surface. How many flat sides land face-up determines how many spaces your token can move:Toss NameResult (Flat Sides Facing Up)Spaces MovedExtra Turn Earned?Do (도)1 flat side up1 spaceNoGae (개)2 flat sides up2 spacesNoGeol (걸)3 flat sides up3 spacesNoYut (윷)4 flat sides up4 spacesYes!Mo (모)0 flat sides up (4 curved sides up)5 spacesYes!Note: If you throw a Yut or Mo, you immediately earn a bonus throw. You roll again before making your moves, and you can assign the movements across your tokens in any order you choose.3. How Movement & Winning WorksStarting & Reaching Home: All tokens start off the board and enter through the bottom-right corner. To win, a player must move all 4 tokens around the board and successfully exit back off the home/start corner.Taking Shortcuts:If a token lands exactly on one of the top/corner spots, it takes the inner diagonal shortcut across the center on its next move.If a token lands on the center spot, it can take the fastest straight diagonal exit out!Carrying / Stacking Tokens ( 업기 - Eop-gi ):If your token lands on a space already occupied by one of your own tokens, you can stack them together.From then on, they move together as a single unit. This speeds up your strategy, but if an opponent lands on them, all stacked tokens are captured at once.Capturing Opponent Tokens ( 잡기 - Jap-gi ):If your token lands on a space occupied by an opponent's token, you capture it and send it back to the start!Capturing an opponent's token awards you an extra throw.4. Popular Local & House Rules (Variations)In South Korea, local variations are frequently added to increase competition, suspense, and speed. Here are the most famous local rules:1. Back-Do (빠꾸도 / 백도)The Rule: One of the four sticks is specially marked (usually with an "X" or a red dot on its flat side).Effect: If that marked stick comes up flat alone (a single "Do"), it becomes a Back-Do.Movement: Instead of moving forward 1 space, your token must move backward 1 space.Strategy: If a token was just placed on the starting square, a Back-Do sends it straight backward to the exit, winning immediately on the next turn!
+
+2. When Does the Game End?
+A. Online / Single-Player vs. AI
+Game End Condition: The game ends immediately as soon as you or the AI brings all pieces off the board.
+
+Piece Count Adjustments:
+
+By standard rules, each player has 4 tokens.
+
+Some digital/AI versions allow you to adjust match settings to 2 or 3 tokens per side to make single-player games shorter and faster.
+
+Winning: The first entity (You or AI) to get all required tokens past the home exit wins.
+
+B. Online Multiplayer
+Free-for-All (1v1, 1v1v1, 1v1v1v1):
+
+The match ends when the first player successfully completes the course with all their tokens.
+
+In some multi-player lobbies (3–4 players), the game continues until ranking placements (1st, 2nd, 3rd) are filled.
+
+Team Multiplayer (2v2 or 3v3):
+
+The game ends when one team combined gets all of their tokens home.
+
+Teammates can often stack on or assist each other's pieces depending on room rules.
+
+
+1. How Many Players Can Play?Standard / Traditional Play:2 Players or 2 Teams.In physical traditional games, there is no upper limit on team size—a entire family or large gathering can split into two teams (e.g., 5 vs. 5) where team members discuss moves together or take turns tossing the sticks.   Online Multiplayer Games & Mobile Apps:Most digital platforms support 2 to 4 players.   Modes include 1v1, 1v1v1v1 (4-player free-for-all)
