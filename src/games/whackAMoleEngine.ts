@@ -35,34 +35,128 @@ export class WhackAMoleEngine {
   private initDOM() {
     this.container.innerHTML = `
       <style>
+        #wam-base {
+          left: 50%; top: 50%;
+          transform: translate(-50%, calc(-50% + 10px));
+          border-radius: 26px;
+          background: linear-gradient(180deg, #a7f3d0 0%, #34d399 42%, #10b981 100%);
+          box-shadow:
+            0 16px 0 #047857,
+            0 28px 42px rgba(0,0,0,0.3),
+            inset 0 5px 12px rgba(255,255,255,0.55),
+            inset 0 -14px 26px rgba(0,0,0,0.18);
+          z-index: 0;
+        }
         .wam-hole {
-          position: relative; overflow: hidden;
-          border-radius: 9999px;
-          background: radial-gradient(circle at 50% 34%, #78350f 0%, #451a03 78%);
-          box-shadow: inset 0 8px 16px rgba(0,0,0,0.6), 0 4px 0 #78350f;
-          border: 4px solid #92400e;
+          position: relative; overflow: hidden; border-radius: 50%;
+          background: radial-gradient(ellipse at 50% 36%, #1a0b02 0%, #2a1305 46%, #4a240b 100%);
+          box-shadow:
+            inset 0 16px 22px rgba(0,0,0,0.92),
+            inset 0 -8px 14px rgba(0,0,0,0.55),
+            0 6px 0 #4b2409;
+          border: 4px solid #6b3410;
+          cursor: pointer;
+          transform: perspective(520px) rotateX(14deg);
+          transition: transform 0.08s ease;
+          z-index: 1;
         }
-        .wam-hole .wam-mole {
-          position: absolute; inset: 0;
-          display: flex; align-items: center; justify-content: center;
+        .wam-hole:active { transform: perspective(520px) rotateX(14deg) translateY(2px); }
+        .wam-hole::before {
+          content: ''; position: absolute; inset: 0; border-radius: 50%;
+          box-shadow: inset 0 7px 9px rgba(255,214,140,0.28), inset 0 -12px 14px rgba(0,0,0,0.6);
+          pointer-events: none; z-index: 4;
+        }
+        .wam-hole::after {
+          content: ''; position: absolute; left: 7%; right: 7%; bottom: 0; height: 40%;
+          border-radius: 0 0 46% 46% / 0 0 100% 100%;
+          background: linear-gradient(180deg, rgba(75,36,9,0) 0%, #5b2c0a 55%, #3f1e07 100%);
+          border-top: 2px solid rgba(255,200,130,0.35);
+          pointer-events: none; z-index: 3;
+        }
+        .wam-mole {
+          position: absolute; left: 0; right: 0; bottom: 0; height: 100%;
+          display: flex; align-items: flex-end; justify-content: center;
           font-size: var(--wam-emoji, 3rem); line-height: 1;
-          transform: scale(0); transition: transform 0.12s ease-out;
-          will-change: transform;
+          transform: translateY(66%) scale(0.9);
+          transform-origin: 50% 100%;
+          transition: transform 0.17s cubic-bezier(0.34, 1.56, 0.64, 1);
+          will-change: transform; z-index: 2;
+          filter: drop-shadow(0 4px 3px rgba(0,0,0,0.45));
         }
-        .wam-hole.up .wam-mole { transform: scale(1); }
-        .wam-hole.hit { animation: wam-hit 0.22s ease; }
-        .wam-mole.golden { filter: drop-shadow(0 0 10px #fbbf24); }
+        .wam-hole.up .wam-mole { transform: translateY(6%) scale(1); }
+        .wam-mole.golden { filter: drop-shadow(0 0 12px #fbbf24) drop-shadow(0 4px 3px rgba(0,0,0,0.45)); }
+        .wam-hole.hit { animation: wam-flash 0.22s ease; }
+        @keyframes wam-flash { 0% { filter: brightness(1.7); } 100% { filter: brightness(1); } }
         .wam-float {
           position: absolute; left: 50%; top: 20%;
           transform: translateX(-50%);
           font-family: 'Jua', sans-serif; font-weight: 800;
           color: #fde68a; text-shadow: 0 2px 3px rgba(0,0,0,0.6);
           pointer-events: none; animation: wam-float 0.6s ease-out forwards;
+          z-index: 5;
         }
-        @keyframes wam-hit { 50% { transform: scale(1.1); } }
         @keyframes wam-float {
           from { opacity: 1; transform: translate(-50%, 0); }
           to { opacity: 0; transform: translate(-50%, -34px); }
+        }
+        .wam-hammer {
+          position: absolute; width: 96px; height: 128px; pointer-events: none; z-index: 6; opacity: 0;
+          transform: translate(-16px, -112px) rotate(-58deg);
+          transform-origin: 16px 112px;
+        }
+        .wam-hammer.smack { animation: wam-smack 0.42s cubic-bezier(0.3, 0.7, 0.4, 1) forwards; }
+        .wam-hammer-head {
+          position: absolute; left: 0; bottom: 0; width: 56px; height: 36px; border-radius: 10px;
+          background: linear-gradient(180deg, #f8fafc, #cbd5e1 55%, #94a3b8);
+          border: 3px solid #475569;
+          box-shadow: inset 0 5px 6px rgba(255,255,255,0.8), inset 0 -6px 8px rgba(0,0,0,0.25), 0 6px 10px rgba(0,0,0,0.35);
+        }
+        .wam-hammer-head::after {
+          content: ''; position: absolute; top: 6px; right: 9px; width: 13px; height: 8px;
+          border-radius: 4px; background: rgba(255,255,255,0.85);
+        }
+        .wam-hammer-handle {
+          position: absolute; left: 40px; bottom: 30px; width: 16px; height: 100px;
+          border-radius: 8px; background: linear-gradient(90deg, #b45309, #78350f);
+          border: 2px solid #5b2c0a; transform-origin: bottom center; transform: rotate(42deg);
+          box-shadow: inset -3px 0 4px rgba(0,0,0,0.3);
+        }
+        @keyframes wam-smack {
+          0%   { transform: translate(-16px, -112px) rotate(-58deg); opacity: 0; }
+          15%  { opacity: 1; }
+          45%  { transform: translate(-16px, -112px) rotate(20deg); }
+          62%  { transform: translate(-16px, -112px) rotate(6deg); }
+          100% { transform: translate(-16px, -112px) rotate(-58deg); opacity: 0; }
+        }
+        .wam-impact {
+          position: absolute; width: 84px; height: 84px; margin: -42px 0 0 -42px; border-radius: 50%;
+          border: 5px solid #fde68a; box-shadow: 0 0 22px #fbbf24;
+          animation: wam-impact 0.46s ease-out forwards;
+        }
+        @keyframes wam-impact { 0% { transform: scale(0.2); opacity: 0.95; } 100% { transform: scale(1.7); opacity: 0; } }
+        .wam-spark {
+          position: absolute; width: 11px; height: 11px; margin: -5.5px; border-radius: 50%;
+          background: radial-gradient(circle, #fef08a, #f59e0b);
+          animation: wam-spark 0.5s ease-out forwards;
+        }
+        @keyframes wam-spark {
+          0% { transform: translate(0, 0) scale(1); opacity: 1; }
+          100% { transform: translate(var(--dx), var(--dy)) scale(0); opacity: 0; }
+        }
+        .wam-pow {
+          position: absolute; font-family: 'Jua', sans-serif; font-weight: 900; font-size: 26px; color: #fff;
+          -webkit-text-stroke: 2px #b45309; text-shadow: 0 3px 0 #92400e; white-space: nowrap;
+          transform: translate(-50%, -50%); animation: wam-pow 0.5s ease-out forwards;
+        }
+        @keyframes wam-pow {
+          0% { opacity: 0; transform: translate(-50%, -40%) scale(0.5) rotate(-8deg); }
+          30% { opacity: 1; transform: translate(-50%, -65%) scale(1.15) rotate(4deg); }
+          100% { opacity: 0; transform: translate(-50%, -125%) scale(1) rotate(0deg); }
+        }
+        .wam-spot {
+          position: absolute; top: -30%; width: 46%; height: 150%;
+          background: radial-gradient(ellipse at 50% 0%, rgba(255,255,255,0.5), rgba(255,255,255,0) 65%);
+          mix-blend-mode: screen; pointer-events: none;
         }
       </style>
 
@@ -97,7 +191,13 @@ export class WhackAMoleEngine {
 
           <!-- Field -->
           <div id="wam-area" class="relative flex-1 min-h-0 flex items-center justify-center py-2">
-            <div id="wam-board" class="grid grid-cols-3 gap-2 md:gap-4"></div>
+            <div id="wam-base" class="absolute pointer-events-none"></div>
+            <div id="wam-spots" class="absolute inset-0 pointer-events-none z-[1]">
+              <div class="wam-spot" style="left: 4%;"></div>
+              <div class="wam-spot" style="right: 4%;"></div>
+            </div>
+            <div id="wam-board" class="relative z-[2] grid grid-cols-3 gap-2 md:gap-4"></div>
+            <div id="wam-fx" class="absolute inset-0 pointer-events-none z-20"></div>
           </div>
 
           <!-- Bottom bar -->
@@ -168,6 +268,13 @@ export class WhackAMoleEngine {
     board.style.width = `${size}px`;
     board.style.height = `${size}px`;
     board.style.setProperty('--wam-emoji', `${Math.round((size / 3) * 0.46)}px`);
+
+    const base = document.getElementById('wam-base');
+    if (base) {
+      const baseSize = Math.round(size * 1.04);
+      base.style.width = `${baseSize}px`;
+      base.style.height = `${baseSize}px`;
+    }
   }
 
   private startGame() {
@@ -270,6 +377,7 @@ export class WhackAMoleEngine {
       void hole.offsetWidth; // restart animation
       hole.classList.add('hit');
       this.spawnFloat(hole, `+${value}`);
+      this.swingHammer(hole);
       window.setTimeout(() => hole.classList.remove('hit'), 240);
     }
 
@@ -290,6 +398,57 @@ export class WhackAMoleEngine {
       float.remove();
     }, 620);
     this.floatTimers.add(id);
+  }
+
+  private swingHammer(hole: HTMLElement) {
+    const fx = document.getElementById('wam-fx');
+    if (!fx) return;
+    const holeRect = hole.getBoundingClientRect();
+    const fxRect = fx.getBoundingClientRect();
+    const cx = holeRect.left + holeRect.width / 2 - fxRect.left;
+    const cy = holeRect.top + holeRect.height * 0.42 - fxRect.top;
+
+    const ring = document.createElement('div');
+    ring.className = 'wam-impact';
+    ring.style.left = `${cx}px`;
+    ring.style.top = `${cy}px`;
+    fx.appendChild(ring);
+    const ringTimer = window.setTimeout(() => ring.remove(), 480);
+    this.floatTimers.add(ringTimer);
+
+    for (let i = 0; i < 8; i++) {
+      const spark = document.createElement('div');
+      spark.className = 'wam-spark';
+      const ang = (Math.PI * 2 * i) / 8;
+      const dist = 38 + Math.random() * 26;
+      spark.style.left = `${cx}px`;
+      spark.style.top = `${cy}px`;
+      spark.style.setProperty('--dx', `${Math.round(Math.cos(ang) * dist)}px`);
+      spark.style.setProperty('--dy', `${Math.round(Math.sin(ang) * dist)}px`);
+      fx.appendChild(spark);
+      const sparkTimer = window.setTimeout(() => spark.remove(), 520);
+      this.floatTimers.add(sparkTimer);
+    }
+
+    const pow = document.createElement('div');
+    pow.className = 'wam-pow';
+    const words = ['POW!', 'BONK!', 'WHACK!', 'BOP!'];
+    pow.textContent = words[Math.floor(Math.random() * words.length)];
+    pow.style.left = `${cx}px`;
+    pow.style.top = `${cy}px`;
+    fx.appendChild(pow);
+    const powTimer = window.setTimeout(() => pow.remove(), 520);
+    this.floatTimers.add(powTimer);
+
+    const hammer = document.createElement('div');
+    hammer.className = 'wam-hammer';
+    hammer.innerHTML = '<div class="wam-hammer-head"></div><div class="wam-hammer-handle"></div>';
+    hammer.style.left = `${cx}px`;
+    hammer.style.top = `${cy}px`;
+    fx.appendChild(hammer);
+    requestAnimationFrame(() => hammer.classList.add('smack'));
+    const hammerTimer = window.setTimeout(() => hammer.remove(), 470);
+    this.floatTimers.add(hammerTimer);
   }
 
   private endGame() {
