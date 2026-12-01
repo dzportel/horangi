@@ -84,6 +84,7 @@ export class WhackAMoleEngine {
           filter: drop-shadow(0 5px 4px rgba(0,0,0,0.45));
         }
         .wam-hole.up .wam-mole { transform: translateY(-4%) scale(1.06); }
+        .wam-mole svg { height: 94%; width: auto; display: block; }
         .wam-mole.golden { filter: drop-shadow(0 0 12px #fbbf24) drop-shadow(0 4px 3px rgba(0,0,0,0.45)); }
         .wam-hole.hit { animation: wam-flash 0.22s ease; }
         @keyframes wam-flash { 0% { filter: brightness(1.7); } 100% { filter: brightness(1); } }
@@ -345,10 +346,37 @@ export class WhackAMoleEngine {
     this.activeIndex = index;
     const mole = hole.querySelector('.wam-mole');
     if (mole) {
-      mole.textContent = golden ? '🌟' : '🐹';
+      mole.innerHTML = this.moleSvg(golden);
       mole.classList.toggle('golden', golden);
     }
     hole.classList.add('up');
+  }
+
+  private moleSvg(golden: boolean): string {
+    const body = golden ? '#f6c945' : '#8a5a3b';
+    const bodyDark = golden ? '#d99a17' : '#6d4529';
+    const belly = golden ? '#ffe89a' : '#c79a74';
+    const ear = golden ? '#ffe89a' : '#d8a98a';
+    const nose = golden ? '#e8748f' : '#e08fa0';
+    return `<svg viewBox="0 0 100 132" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <ellipse cx="33" cy="122" rx="14" ry="9" fill="${bodyDark}"/>
+      <ellipse cx="67" cy="122" rx="14" ry="9" fill="${bodyDark}"/>
+      <circle cx="50" cy="76" r="40" fill="${body}"/>
+      <ellipse cx="50" cy="88" rx="24" ry="30" fill="${belly}"/>
+      <circle cx="20" cy="42" r="12" fill="${body}"/>
+      <circle cx="20" cy="42" r="6" fill="${ear}"/>
+      <circle cx="80" cy="42" r="12" fill="${body}"/>
+      <circle cx="80" cy="42" r="6" fill="${ear}"/>
+      <circle cx="50" cy="44" r="34" fill="${body}"/>
+      <ellipse cx="50" cy="57" rx="21" ry="17" fill="${belly}"/>
+      <circle cx="37" cy="38" r="5.5" fill="#2b1a10"/>
+      <circle cx="63" cy="38" r="5.5" fill="#2b1a10"/>
+      <circle cx="38.5" cy="36" r="1.9" fill="#ffffff"/>
+      <circle cx="64.5" cy="36" r="1.9" fill="#ffffff"/>
+      <ellipse cx="50" cy="52" rx="6.5" ry="4.8" fill="${nose}"/>
+      <path d="M50 56 q-6 8 -14 6" stroke="${bodyDark}" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      <path d="M50 56 q6 8 14 6" stroke="${bodyDark}" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+    </svg>`;
   }
 
   private hideMole(index: number) {
