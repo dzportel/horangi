@@ -43,6 +43,7 @@ class NetManager {
   private joinHandler: (() => void) | null = null;
 
   private seen = new Set<string>();
+  private queue: unknown[] = [];
   private hbTimer: number | null = null;
   private wdTimer: number | null = null;
   private lastRx = 0;
@@ -263,7 +264,7 @@ class NetManager {
       const d = env.d as { t?: string };
       if (d?.t && isInternal(d.t)) return;
       this.lastRx = Date.now();
-      this.msgHandler?.(env.d);
+      this.deliver(env.d);
       return;
     }
     if (!env.t) return;
@@ -275,6 +276,8 @@ class NetManager {
       if (env.t === 'hi') {
         if (!this.bcPeerJoined) {
           this.bcPeerJoined = true;
+          this.transport = 'bc';
+          this.lastRx = Date.now();
           this.joinHandler?.();
         }
         return;
@@ -282,7 +285,7 @@ class NetManager {
     }
     if (env.t === 'bye') { this.netClosed(); return; }
     if (isInternal(env.t)) return;
-    this.msgHandler?.(raw);
+    this.deliver(raw);
   }
 
   private dispatch(data: unknown) {
@@ -294,11 +297,11 @@ class NetManager {
       if (this.seen.size > 400) this.seen.clear();
       const d = env.d as { t?: string };
       if (d?.t && isInternal(d.t)) return;
-      this.msgHandler?.(env.d);
+      this.deliver(env.d);
       return;
     }
     if (env.t && !isInternal(env.t)) {
-      this.msgHandler?.(data);
+      this.deliver(data);
     }
   }
 
@@ -310,8 +313,11 @@ class NetManager {
 
   /** Internal control messages go un-wrapped on BC only. */
   private rawSend(payload: Record<string, unknown>) {
-    if (this.transport === 'bc' && this.bc) {
-      try { this.bc.postMessage({ ...payload, s: this.roomCode }); } catch { /* ignore */ }
+    // A host that is still waiting for a partner keeps sending BC control
+    // messages even though it has not committed to the BC transport yet.
+    const canBc = this.bc && (this.transport === 'bc' || (this.role === 'host' && !this.conn));
+    if (canBc) {
+      try { this.bc!.postMessage({ ...payload, s: this.roomCode }); } catch { /* ignore */ }
     }
   }
 
@@ -368,7 +374,11 @@ class NetManager {
     conn.on('close', () => this.netClosed());
     conn.on('error', () => this.netClosed());
     this.stopTimers();
-    this.joinHandler?.();
+    // The 'connection' event can fire before the data channel is open; sending
+    // the deck/start message too early is silently dropped. Wait for 'open'.
+    const ready = () => { this.lastRx = Date.now(); this.joinHandler?.(); };
+    if (conn.open) ready();
+    else conn.on('open', ready);
   }
 
   private openPeerSocket() {
@@ -467,7 +477,20 @@ class NetManager {
     this.seen.clear();
   }
 
-  onMessage(cb: (msg: unknown) => void) { this.msgHandler = cb; }
+  /** Deliver a game message, buffering it until a handler is registered. */
+  private deliver(msg: unknown) {
+    if (this.msgHandler) { this.msgHandler(msg); return; }
+    if (this.queue.length >= 100) this.queue.shift();
+    this.queue.push(msg);
+  }
+
+  onMessage(cb: (msg: unknown) => void) {
+    this.msgHandler = cb;
+    while (this.queue.length) {
+      const pending = this.queue.shift();
+      cb(pending);
+    }
+  }
   onPeerJoined(cb: () => void) { this.joinHandler = cb; }
   onClose(cb: () => void) { this.closeHandler = cb; }
 
@@ -478,6 +501,7 @@ class NetManager {
     this.msgHandler = null;
     this.closeHandler = null;
     this.joinHandler = null;
+    this.queue = [];
   }
 }
 

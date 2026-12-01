@@ -187,16 +187,15 @@ export class MemoryMatchEngine {
 
   private async hostOnline() {
     this.status('🌐 Creating room…');
+    net.onPeerJoined(() => this.onFriendJoinedOnline());
+    net.onMessage((msg) => this.handleNetMessage(msg));
+    net.onClose(() => this.handleDisconnect());
     try {
       const code = await net.host();
       this.hostedRoom = code;
       this.status(`✅ Room ready! Code: ${code} — share it! Join from another device/tab (not this one!).`);
       const codeInput = document.getElementById('mm-code-input') as HTMLInputElement | null;
       if (codeInput) codeInput.value = code;
-
-      net.onPeerJoined(() => this.onFriendJoinedOnline());
-      net.onMessage((msg) => this.handleNetMessage(msg));
-      net.onClose(() => this.handleDisconnect());
     } catch {
       this.status('😵 Could not reach the game servers. Try again!');
     }
@@ -218,15 +217,15 @@ export class MemoryMatchEngine {
 
   private quickMatchOnline() {
     this.status('🔎 Searching for an open game…');
+    net.onPeerJoined(() => this.onFriendJoinedOnline());
+    net.onMessage((msg) => this.handleNetMessage(msg));
+    net.onClose(() => this.handleDisconnect());
     net.quickMatch().then(({ code, role }) => {
-      net.onMessage((msg) => this.handleNetMessage(msg));
-      net.onClose(() => this.handleDisconnect());
       if (role === 'host') {
         this.hostedRoom = code;
         const codeInput = document.getElementById('mm-code-input') as HTMLInputElement | null;
         if (codeInput) codeInput.value = code;
         this.status(`🎉 Game ready! Code: ${code} — a friend is joining…`);
-        net.onPeerJoined(() => this.onFriendJoinedOnline());
       } else {
         this.status('✅ Connected! Waiting for the duel to start…');
       }
@@ -245,13 +244,13 @@ export class MemoryMatchEngine {
       return;
     }
     this.status('🌐 Joining room…');
+    net.onMessage((msg) => this.handleNetMessage(msg));
+    net.onClose(() => this.handleDisconnect());
     try {
       await net.join(code);
       this.status('✅ Connected! Waiting for the duel to start…');
       this.mode = 'guest';
       this.isMyTurn = false;
-      net.onMessage((msg) => this.handleNetMessage(msg));
-      net.onClose(() => this.handleDisconnect());
     } catch (e) {
       this.status((e as Error)?.message || '😵 Join failed. Try again!');
     }
