@@ -353,29 +353,56 @@ export class WhackAMoleEngine {
   }
 
   private moleSvg(golden: boolean): string {
-    const body = golden ? '#f6c945' : '#8a5a3b';
-    const bodyDark = golden ? '#d99a17' : '#6d4529';
-    const belly = golden ? '#ffe89a' : '#c79a74';
-    const ear = golden ? '#ffe89a' : '#d8a98a';
-    const nose = golden ? '#e8748f' : '#e08fa0';
-    return `<svg viewBox="0 0 100 132" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <ellipse cx="33" cy="122" rx="14" ry="9" fill="${bodyDark}"/>
-      <ellipse cx="67" cy="122" rx="14" ry="9" fill="${bodyDark}"/>
-      <circle cx="50" cy="76" r="40" fill="${body}"/>
-      <ellipse cx="50" cy="88" rx="24" ry="30" fill="${belly}"/>
-      <circle cx="20" cy="42" r="12" fill="${body}"/>
-      <circle cx="20" cy="42" r="6" fill="${ear}"/>
-      <circle cx="80" cy="42" r="12" fill="${body}"/>
-      <circle cx="80" cy="42" r="6" fill="${ear}"/>
-      <circle cx="50" cy="44" r="34" fill="${body}"/>
-      <ellipse cx="50" cy="57" rx="21" ry="17" fill="${belly}"/>
-      <circle cx="37" cy="38" r="5.5" fill="#2b1a10"/>
-      <circle cx="63" cy="38" r="5.5" fill="#2b1a10"/>
-      <circle cx="38.5" cy="36" r="1.9" fill="#ffffff"/>
-      <circle cx="64.5" cy="36" r="1.9" fill="#ffffff"/>
-      <ellipse cx="50" cy="52" rx="6.5" ry="4.8" fill="${nose}"/>
-      <path d="M50 56 q-6 8 -14 6" stroke="${bodyDark}" stroke-width="2.2" fill="none" stroke-linecap="round"/>
-      <path d="M50 56 q6 8 14 6" stroke="${bodyDark}" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+    const body = golden ? '#e7b53a' : '#4b5560';
+    const belly = golden ? '#fff0b0' : '#9aa4ae';
+    const pink = '#f3a7a0';
+    const pinkDark = '#d9807a';
+    const snout = golden ? '#f6cf8a' : '#f3b7ad';
+    const dark = golden ? '#3a2a10' : '#2b2b2b';
+    const frame = golden ? '#e0781a' : '#f08a1d';
+    const lens = '#cdeefc';
+    const hat = '#f7b32b';
+    const hatDark = '#e09412';
+    const lamp = '#bfe9ff';
+    const lampRim = '#5aa9d6';
+    return `<svg viewBox="0 0 120 150" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <ellipse cx="40" cy="141" rx="16" ry="8" fill="${pink}"/>
+      <ellipse cx="80" cy="141" rx="16" ry="8" fill="${pink}"/>
+      <path d="M31 141h6 M37 145h6 M77 141h6 M83 145h6" stroke="${pinkDark}" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M60 66C22 66 18 96 18 112C18 134 38 140 60 140C82 140 102 134 102 112C102 96 98 66 60 66Z" fill="${body}"/>
+      <ellipse cx="60" cy="110" rx="26" ry="28" fill="${belly}"/>
+      <ellipse cx="46" cy="98" rx="9" ry="13" fill="#ffffff" opacity="0.09"/>
+      <ellipse cx="17" cy="112" rx="11" ry="9" fill="${body}"/>
+      <ellipse cx="103" cy="112" rx="11" ry="9" fill="${body}"/>
+      <ellipse cx="16" cy="119" rx="7" ry="5" fill="${pink}"/>
+      <ellipse cx="104" cy="119" rx="7" ry="5" fill="${pink}"/>
+      <ellipse cx="27" cy="40" rx="9" ry="10" fill="${body}"/>
+      <ellipse cx="93" cy="40" rx="9" ry="10" fill="${body}"/>
+      <ellipse cx="27" cy="40" rx="4" ry="5" fill="${pink}"/>
+      <ellipse cx="93" cy="40" rx="4" ry="5" fill="${pink}"/>
+      <ellipse cx="60" cy="54" rx="38" ry="32" fill="${body}"/>
+      <ellipse cx="60" cy="66" rx="22" ry="16" fill="${snout}"/>
+      <path d="M40 63L26 59 M40 68L24 68 M40 73L27 78" stroke="${dark}" stroke-width="1.4" stroke-linecap="round" opacity="0.75"/>
+      <path d="M80 63L94 59 M80 68L96 68 M80 73L93 78" stroke="${dark}" stroke-width="1.4" stroke-linecap="round" opacity="0.75"/>
+      <path d="M50 69Q60 82 70 69" stroke="#6b2f2f" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <ellipse cx="60" cy="77" rx="5" ry="4" fill="#e0707f"/>
+      <ellipse cx="60" cy="61" rx="7.5" ry="5.5" fill="${dark}"/>
+      <ellipse cx="57.5" cy="59.5" rx="2" ry="1.4" fill="#ffffff" opacity="0.7"/>
+      <ellipse cx="47" cy="47" rx="9" ry="10" fill="#ffffff"/>
+      <ellipse cx="73" cy="47" rx="9" ry="10" fill="#ffffff"/>
+      <circle cx="48" cy="48" r="5" fill="${dark}"/>
+      <circle cx="74" cy="48" r="5" fill="${dark}"/>
+      <circle cx="46" cy="46" r="1.8" fill="#ffffff"/>
+      <circle cx="72" cy="46" r="1.8" fill="#ffffff"/>
+      <circle cx="47" cy="47" r="13.5" fill="${lens}" fill-opacity="0.4" stroke="${frame}" stroke-width="4"/>
+      <circle cx="73" cy="47" r="13.5" fill="${lens}" fill-opacity="0.4" stroke="${frame}" stroke-width="4"/>
+      <path d="M57 46.5Q60 44 63 46.5" stroke="${frame}" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+      <path d="M33.5 47L24 43 M86.5 47L96 43" stroke="${frame}" stroke-width="4" stroke-linecap="round" fill="none"/>
+      <ellipse cx="60" cy="30" rx="42" ry="8.5" fill="${hatDark}"/>
+      <path d="M20 30Q20 7 60 7Q100 7 100 30Z" fill="${hat}"/>
+      <path d="M30 16Q44 9 60 9" stroke="#ffffff" stroke-width="3" fill="none" opacity="0.55" stroke-linecap="round"/>
+      <circle cx="60" cy="16" r="8" fill="${lamp}" stroke="${lampRim}" stroke-width="3"/>
+      <circle cx="57" cy="13" r="2.4" fill="#ffffff" opacity="0.85"/>
     </svg>`;
   }
 
