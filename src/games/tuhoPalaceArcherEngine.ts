@@ -746,9 +746,10 @@ export class TuhoPalaceArcherEngine {
       const nx = (e.clientX - rect.left) / rect.width - 0.5;
       const ny = (e.clientY - rect.top) / rect.height - 0.5;
 
-      // Generous aiming pitch (from 0° low up to 45° high sky arc!)
-      this.aimYaw = -nx * 32; // -16 to +16 deg horizontal
-      this.aimPitch = 18 - ny * 35; // 3° to 45° vertical elevation!
+      // Horizontal aim: move right to aim right, left to aim left
+      this.aimYaw = nx * 32; // -16° (left) to +16° (right)
+      // Slingshot vertical aim: pulling the mouse DOWN lifts the arrow UP
+      this.aimPitch = 18 + ny * 35; // top (low arc) to bottom (high arc)
 
       // If user drags mouse down while holding, pull the bow further!
       if (this.isPullingBow) {
@@ -831,9 +832,9 @@ export class TuhoPalaceArcherEngine {
     const speed = baseSpeed * (0.4 + (this.bowPullPower / 100) * 0.85);
 
     this.arrowVel.set(
-      Math.sin(radYaw) * speed * 0.45,
+      Math.sin(radYaw) * Math.cos(radPitch) * speed,
       Math.sin(radPitch) * speed,
-      -Math.cos(radPitch) * speed
+      -Math.cos(radYaw) * Math.cos(radPitch) * speed
     );
 
     if (this.mode !== 'ai') {
@@ -920,10 +921,16 @@ export class TuhoPalaceArcherEngine {
       this.bowPullPower = Math.min(this.bowPullPower + dt * 85, 100);
       this.updatePowerUI(this.bowPullPower);
 
-      // Arrow draw-back vibration
+      // Arrow draw-back vibration + point the tip where it will fly
       this.arrowMesh.position.z = 3.2 + (this.bowPullPower / 100) * 0.25;
-      this.arrowMesh.rotation.y = (this.aimYaw * Math.PI) / 180;
-      this.arrowMesh.rotation.x = -(this.aimPitch * Math.PI) / 180;
+      const drawYaw = (this.aimYaw * Math.PI) / 180;
+      const drawPitch = (this.aimPitch * Math.PI) / 180;
+      const drawDir = new THREE.Vector3(
+        Math.sin(drawYaw) * Math.cos(drawPitch),
+        Math.sin(drawPitch),
+        -Math.cos(drawYaw) * Math.cos(drawPitch)
+      );
+      this.arrowMesh.lookAt(this.arrowMesh.position.clone().add(drawDir));
     }
 
     // Dynamic 3D Follow Camera & Ballistics
