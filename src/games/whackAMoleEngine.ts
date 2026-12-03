@@ -24,6 +24,11 @@ export class WhackAMoleEngine {
   private floatTimers = new Set<number>();
   private resizeObserver: ResizeObserver | null = null;
 
+  private walkerEl: HTMLElement | null = null;
+  private walkRaf: number | null = null;
+  private walking = false;
+  private goldenWalkTimer: number | null = null;
+
   constructor(container: HTMLElement) {
     this.container = container;
     this.initDOM();
@@ -48,7 +53,7 @@ export class WhackAMoleEngine {
           z-index: 0;
         }
         .wam-hole {
-          position: relative; overflow: hidden; border-radius: 50%;
+          position: relative; overflow: visible; border-radius: 50%;
           background: radial-gradient(ellipse at 50% 36%, #1a0b02 0%, #2a1305 46%, #4a240b 100%);
           box-shadow:
             inset 0 16px 22px rgba(0,0,0,0.92),
@@ -61,17 +66,18 @@ export class WhackAMoleEngine {
           z-index: 1;
         }
         .wam-hole:active { transform: perspective(520px) rotateX(14deg) translateY(2px); }
+        .wam-hole.up { z-index: 12; }
         .wam-hole::before {
           content: ''; position: absolute; inset: 0; border-radius: 50%;
           box-shadow: inset 0 7px 9px rgba(255,214,140,0.28), inset 0 -12px 14px rgba(0,0,0,0.6);
           pointer-events: none; z-index: 4;
         }
         .wam-hole::after {
-          content: ''; position: absolute; left: 7%; right: 7%; bottom: 0; height: 32%;
+          content: ''; position: absolute; left: 7%; right: 7%; bottom: 0; height: 46%;
           border-radius: 0 0 46% 46% / 0 0 100% 100%;
           background: linear-gradient(180deg, rgba(75,36,9,0) 0%, #5b2c0a 55%, #3f1e07 100%);
           border-top: 2px solid rgba(255,200,130,0.35);
-          pointer-events: none; z-index: 3;
+          pointer-events: none; z-index: 6;
         }
         .wam-mole {
           position: absolute; left: 0; right: 0; bottom: 0; height: 100%;
@@ -79,11 +85,12 @@ export class WhackAMoleEngine {
           font-size: var(--wam-emoji, 3rem); line-height: 1;
           transform: translateY(120%) scale(0.82);
           transform-origin: 50% 100%;
-          transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+          transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.15s ease;
+          opacity: 0;
           will-change: transform; z-index: 5;
           filter: drop-shadow(0 5px 4px rgba(0,0,0,0.45));
         }
-        .wam-hole.up .wam-mole { transform: translateY(-4%) scale(1.06); }
+        .wam-hole.up .wam-mole { transform: translateY(-34%) scale(1.06); opacity: 1; }
         .wam-mole svg { height: 94%; width: auto; display: block; }
         .wam-mole.golden { filter: drop-shadow(0 0 12px #fbbf24) drop-shadow(0 4px 3px rgba(0,0,0,0.45)); }
         .wam-hole.hit { animation: wam-flash 0.22s ease; }
@@ -158,6 +165,38 @@ export class WhackAMoleEngine {
           position: absolute; top: -30%; width: 46%; height: 150%;
           background: radial-gradient(ellipse at 50% 0%, rgba(255,255,255,0.5), rgba(255,255,255,0) 65%);
           mix-blend-mode: screen; pointer-events: none;
+        }
+        .wam-walker {
+          position: absolute; left: 0; top: 0;
+          pointer-events: none; z-index: 15;
+          transform-origin: 50% 60%;
+          will-change: transform;
+          filter: drop-shadow(0 0 14px #fbbf24) drop-shadow(0 8px 6px rgba(0,0,0,0.4));
+        }
+        .wam-walker svg { width: 100%; height: 100%; display: block; }
+        .wam-walker .wam-foot,
+        .wam-walker .wam-hand { transform-box: fill-box; }
+        .wam-walker .wam-foot { transform-origin: 50% 0%; }
+        .wam-walker .wam-hand { transform-origin: 50% 50%; }
+        .wam-walker .wam-foot-l { animation: wam-step-l 0.34s ease-in-out infinite; }
+        .wam-walker .wam-foot-r { animation: wam-step-r 0.34s ease-in-out infinite; }
+        .wam-walker .wam-hand-l { animation: wam-swing-l 0.34s ease-in-out infinite; }
+        .wam-walker .wam-hand-r { animation: wam-swing-r 0.34s ease-in-out infinite; }
+        @keyframes wam-step-l {
+          0%, 100% { transform: translateY(0) rotate(-10deg); }
+          50% { transform: translateY(-7px) rotate(12deg); }
+        }
+        @keyframes wam-step-r {
+          0%, 100% { transform: translateY(-7px) rotate(12deg); }
+          50% { transform: translateY(0) rotate(-10deg); }
+        }
+        @keyframes wam-swing-l {
+          0%, 100% { transform: translateY(0) rotate(20deg); }
+          50% { transform: translateY(-2px) rotate(-18deg); }
+        }
+        @keyframes wam-swing-r {
+          0%, 100% { transform: translateY(-2px) rotate(-18deg); }
+          50% { transform: translateY(0) rotate(20deg); }
         }
       </style>
 
@@ -318,7 +357,7 @@ export class WhackAMoleEngine {
   }
 
   private spawn() {
-    if (!this.playing || this.destroyed) return;
+    if (!this.playing || this.destroyed || this.walking) return;
     if (this.activeIndex !== null) this.hideMole(this.activeIndex);
 
     const options: number[] = [];
@@ -330,6 +369,12 @@ export class WhackAMoleEngine {
     const index = options[Math.floor(Math.random() * options.length)];
     const golden = Math.random() < 0.18;
     this.activeValue = golden ? 3 : 1;
+
+    if (golden && Math.random() < 0.65) {
+      this.startGoldenWalk(index);
+      return;
+    }
+
     this.showMole(index, golden);
 
     const upTime = Math.max(480, 1050 - this.score * 10);
@@ -338,6 +383,132 @@ export class WhackAMoleEngine {
       this.hideMole(index);
       this.scheduleSpawn(200);
     }, upTime);
+  }
+
+  private startGoldenWalk(fromIndex: number) {
+    if (!this.playing || this.destroyed) return;
+    this.walking = true;
+    this.showMole(fromIndex, true);
+    this.setGuide('A golden mole! Catch it when it settles…');
+
+    this.goldenWalkTimer = window.setTimeout(() => {
+      this.goldenWalkTimer = null;
+      if (!this.playing || this.destroyed) {
+        this.walking = false;
+        return;
+      }
+
+      const hole = this.holes[fromIndex];
+      if (hole) hole.classList.remove('up');
+      if (this.activeIndex === fromIndex) this.activeIndex = null;
+
+      let destIndex = fromIndex;
+      while (destIndex === fromIndex) {
+        destIndex = Math.floor(Math.random() * HOLE_COUNT);
+      }
+      this.walkGoldenMole(fromIndex, destIndex);
+    }, 520);
+  }
+
+  private walkGoldenMole(fromIndex: number, destIndex: number) {
+    const fx = document.getElementById('wam-fx');
+    const fromHole = this.holes[fromIndex];
+    const toHole = this.holes[destIndex];
+    if (!fx || !fromHole || !toHole) {
+      this.walking = false;
+      this.scheduleSpawn(200);
+      return;
+    }
+
+    const fxRect = fx.getBoundingClientRect();
+    const fromRect = fromHole.getBoundingClientRect();
+    const toRect = toHole.getBoundingClientRect();
+
+    const size = Math.max(fromRect.width, toRect.width) * 1.15;
+    const startX = fromRect.left + fromRect.width / 2 - fxRect.left - size / 2;
+    const startY = fromRect.top + fromRect.height * 0.3 - fxRect.top - size * 0.86;
+    const endX = toRect.left + toRect.width / 2 - fxRect.left - size / 2;
+    const endY = toRect.top + toRect.height * 0.3 - fxRect.top - size * 0.86;
+
+    const dx = endX - startX;
+    const dy = endY - startY;
+    const dist = Math.hypot(dx, dy) || 1;
+    const nx = -dy / dist;
+    const arc = Math.max(48, dist * 0.3);
+    const ctrlX = (startX + endX) / 2 + nx * arc * 0.5;
+    const ctrlY = (startY + endY) / 2 - arc;
+
+    const walker = document.createElement('div');
+    walker.className = 'wam-walker';
+    walker.style.width = `${size}px`;
+    walker.style.height = `${size}px`;
+    walker.innerHTML = this.moleSvg(true, true);
+    walker.style.transform = `translate(${startX}px, ${startY}px)`;
+    fx.appendChild(walker);
+    this.walkerEl = walker;
+
+    const duration = 1500;
+    const start = performance.now();
+
+    const step = (now: number) => {
+      if (!this.playing || this.destroyed || !this.walkerEl) {
+        this.walkerEl?.remove();
+        this.walkerEl = null;
+        this.walkRaf = null;
+        return;
+      }
+      const p = Math.min(1, (now - start) / duration);
+      const e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+      const inv = 1 - e;
+      const cx = inv * inv * startX + 2 * inv * e * ctrlX + e * e * endX;
+      const cy = inv * inv * startY + 2 * inv * e * ctrlY + e * e * endY;
+      const wobble = Math.sin(p * Math.PI * 6) * 8 * (1 - p * 0.4);
+      const rot = Math.sin(p * Math.PI * 6) * 7;
+      walker.style.transform = `translate(${cx.toFixed(1)}px, ${(cy + wobble).toFixed(1)}px) rotate(${rot.toFixed(1)}deg)`;
+
+      if (p < 1) {
+        this.walkRaf = requestAnimationFrame(step);
+      } else {
+        this.walkRaf = null;
+        this.finishGoldenWalk(destIndex);
+      }
+    };
+
+    this.walkRaf = requestAnimationFrame(step);
+  }
+
+  private finishGoldenWalk(destIndex: number) {
+    if (this.walkerEl) {
+      this.walkerEl.remove();
+      this.walkerEl = null;
+    }
+    this.walking = false;
+    if (!this.playing || this.destroyed) return;
+
+    this.showMole(destIndex, true);
+    this.setGuide('Got it? Tap the golden mole!');
+
+    this.hideTimer = window.setTimeout(() => {
+      this.hideTimer = null;
+      this.hideMole(destIndex);
+      this.scheduleSpawn(220);
+    }, 950);
+  }
+
+  private cancelGoldenWalk() {
+    this.walking = false;
+    if (this.goldenWalkTimer !== null) {
+      clearTimeout(this.goldenWalkTimer);
+      this.goldenWalkTimer = null;
+    }
+    if (this.walkRaf !== null) {
+      cancelAnimationFrame(this.walkRaf);
+      this.walkRaf = null;
+    }
+    if (this.walkerEl) {
+      this.walkerEl.remove();
+      this.walkerEl = null;
+    }
   }
 
   private showMole(index: number, golden: boolean) {
@@ -352,7 +523,7 @@ export class WhackAMoleEngine {
     hole.classList.add('up');
   }
 
-  private moleSvg(golden: boolean): string {
+  private moleSvg(golden: boolean, walking = false): string {
     const body = golden ? '#e7b53a' : '#4b5560';
     const belly = golden ? '#fff0b0' : '#9aa4ae';
     const pink = '#f3a7a0';
@@ -366,11 +537,25 @@ export class WhackAMoleEngine {
     const lamp = '#bfe9ff';
     const lampRim = '#5aa9d6';
     return `<svg viewBox="0 0 120 150" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <ellipse cx="40" cy="141" rx="16" ry="8" fill="${pink}"/>
-      <ellipse cx="80" cy="141" rx="16" ry="8" fill="${pink}"/>
-      <path d="M31 141h6 M37 145h6 M77 141h6 M83 145h6" stroke="${pinkDark}" stroke-width="1.6" stroke-linecap="round"/>
+      <g class="${walking ? 'wam-foot wam-foot-l' : ''}">
+        <ellipse cx="40" cy="141" rx="16" ry="8" fill="${pink}"/>
+        <path d="M31 141h6 M37 145h6" stroke="${pinkDark}" stroke-width="1.6" stroke-linecap="round"/>
+      </g>
+      <g class="${walking ? 'wam-foot wam-foot-r' : ''}">
+        <ellipse cx="80" cy="141" rx="16" ry="8" fill="${pink}"/>
+        <path d="M77 141h6 M83 145h6" stroke="${pinkDark}" stroke-width="1.6" stroke-linecap="round"/>
+      </g>
       <path d="M60 66C22 66 18 96 18 112C18 134 38 140 60 140C82 140 102 134 102 112C102 96 98 66 60 66Z" fill="${body}"/>
       <ellipse cx="60" cy="110" rx="26" ry="28" fill="${belly}"/>
+      ${walking ? `
+      <g class="wam-hand wam-hand-l">
+        <ellipse cx="27" cy="116" rx="11" ry="8.5" fill="${body}"/>
+        <ellipse cx="24" cy="120" rx="6.5" ry="4.5" fill="${pink}"/>
+      </g>
+      <g class="wam-hand wam-hand-r">
+        <ellipse cx="93" cy="116" rx="11" ry="8.5" fill="${body}"/>
+        <ellipse cx="96" cy="120" rx="6.5" ry="4.5" fill="${pink}"/>
+      </g>` : ''}
       <ellipse cx="46" cy="98" rx="9" ry="13" fill="#ffffff" opacity="0.09"/>
       <ellipse cx="17" cy="112" rx="11" ry="9" fill="${body}"/>
       <ellipse cx="103" cy="112" rx="11" ry="9" fill="${body}"/>
@@ -414,7 +599,7 @@ export class WhackAMoleEngine {
   }
 
   private onHoleClick(index: number) {
-    if (!this.playing || this.destroyed) return;
+    if (!this.playing || this.destroyed || this.walking) return;
     if (index !== this.activeIndex) return;
 
     if (this.hideTimer !== null) {
@@ -571,6 +756,7 @@ export class WhackAMoleEngine {
   }
 
   private stop() {
+    this.cancelGoldenWalk();
     if (this.spawnTimer !== null) {
       clearTimeout(this.spawnTimer);
       this.spawnTimer = null;
@@ -589,6 +775,7 @@ export class WhackAMoleEngine {
     this.destroyed = true;
     this.playing = false;
     this.stop();
+    this.cancelGoldenWalk();
     this.floatTimers.forEach((id) => clearTimeout(id));
     this.floatTimers.clear();
     if (this.resizeObserver) {
