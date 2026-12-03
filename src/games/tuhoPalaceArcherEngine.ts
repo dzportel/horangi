@@ -527,6 +527,55 @@ export class TuhoPalaceArcherEngine {
 
   private dragStartY: number = 0;
 
+  // Aim / power tracking while the mouse moves (listener removed on destroy)
+  private onAimMove = (e: MouseEvent) => {
+    if (this.isFlying) return;
+    const host = document.getElementById('tuho-3d-host');
+    if (!host) return;
+    const rect = host.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return;
+
+    const rawX = (e.clientX - rect.left) / rect.width - 0.5;
+    const rawY = (e.clientY - rect.top) / rect.height - 0.5;
+    const nx = Math.max(-0.5, Math.min(0.5, rawX));
+    const ny = Math.max(-0.5, Math.min(0.5, rawY));
+
+    // Horizontal aim: move right to aim right, left to aim left
+    this.aimYaw = nx * 32; // -16° (left) to +16° (right)
+    // Slingshot vertical aim: pulling the mouse DOWN lifts the arrow UP
+    this.aimPitch = 18 + ny * 35; // top (low arc) to bottom (high arc)
+
+    // If user drags mouse down while holding, pull the bow further!
+    if (this.isPullingBow) {
+      const dragDist = Math.max(0, e.clientY - this.dragStartY);
+      if (dragDist > 5) {
+        this.bowPullPower = Math.min(100, (dragDist / 140) * 100);
+        this.updatePowerUI(this.bowPullPower);
+      }
+    }
+
+    // Update Reticle Lock-on Proximity
+    const reticleRing = document.getElementById('reticle-ring');
+    const reticleDot = document.getElementById('reticle-dot');
+    const isTargetCentered = Math.abs(this.aimYaw) < 4.0;
+
+    if (reticleRing && reticleDot) {
+      if (isTargetCentered) {
+        reticleRing.classList.add('border-emerald-400');
+        reticleDot.classList.add('bg-emerald-400');
+      } else {
+        reticleRing.classList.remove('border-emerald-400');
+        reticleDot.classList.remove('bg-emerald-400');
+      }
+    }
+  };
+
+  private onAimRelease = (e: MouseEvent) => {
+    if (e.button === 0 && this.isPullingBow && !this.isFlying) {
+      this.fireArrow();
+    }
+  };
+
   private bindLobby() {
     document.getElementById('btn-tuho-ai')?.addEventListener('click', () => {
       this.mode = 'ai';
@@ -740,41 +789,9 @@ export class TuhoPalaceArcherEngine {
     if (!host) return;
 
     // 1. Mouse Aiming & Drag Down Pulling
-    host.addEventListener('mousemove', (e) => {
-      if (this.isFlying) return;
-      const rect = host.getBoundingClientRect();
-      const nx = (e.clientX - rect.left) / rect.width - 0.5;
-      const ny = (e.clientY - rect.top) / rect.height - 0.5;
-
-      // Horizontal aim: move right to aim right, left to aim left
-      this.aimYaw = nx * 32; // -16° (left) to +16° (right)
-      // Slingshot vertical aim: pulling the mouse DOWN lifts the arrow UP
-      this.aimPitch = 18 + ny * 35; // top (low arc) to bottom (high arc)
-
-      // If user drags mouse down while holding, pull the bow further!
-      if (this.isPullingBow) {
-        const dragDist = Math.max(0, e.clientY - this.dragStartY);
-        if (dragDist > 5) {
-          this.bowPullPower = Math.min(100, (dragDist / 140) * 100);
-          this.updatePowerUI(this.bowPullPower);
-        }
-      }
-
-      // Update Reticle Lock-on Proximity
-      const reticleRing = document.getElementById('reticle-ring');
-      const reticleDot = document.getElementById('reticle-dot');
-      const isTargetCentered = Math.abs(this.aimYaw) < 4.0;
-
-      if (reticleRing && reticleDot) {
-        if (isTargetCentered) {
-          reticleRing.classList.add('border-emerald-400');
-          reticleDot.classList.add('bg-emerald-400');
-        } else {
-          reticleRing.classList.remove('border-emerald-400');
-          reticleDot.classList.remove('bg-emerald-400');
-        }
-      }
-    });
+    // Listen on the whole game stage so left/right aiming keeps working even
+    // when the cursor passes over the HUD panels while drawing the bow.
+    this.container.addEventListener('mousemove', this.onAimMove);
 
     // 2. Hold to Draw Bow (Left Mouse Button, local player's turn only)
     host.addEventListener('mousedown', (e) => {
@@ -786,11 +803,7 @@ export class TuhoPalaceArcherEngine {
     });
 
     // 3. Release to Shoot Arrow
-    window.addEventListener('mouseup', (e) => {
-      if (e.button === 0 && this.isPullingBow && !this.isFlying) {
-        this.fireArrow();
-      }
-    });
+    window.addEventListener('mouseup', this.onAimRelease);
 
     // 4. Cancel Aim (Right Mouse Button)
     host.addEventListener('contextmenu', (e) => {
@@ -930,7 +943,9 @@ export class TuhoPalaceArcherEngine {
         Math.sin(drawPitch),
         -Math.cos(drawYaw) * Math.cos(drawPitch)
       );
-      this.arrowMesh.lookAt(this.arrowMesh.position.clone().add(drawDir));
+      // The arrow tip is modeled on local -Z, so aim its +Z away from the shot
+      // direction to point the tip where the arrow will actually fly.
+      this.arrowMesh.lookAt(this.arrowMesh.position.clone().sub(drawDir));
     }
 
     // Dynamic 3D Follow Camera & Ballistics
@@ -943,9 +958,9 @@ export class TuhoPalaceArcherEngine {
       this.arrowPos.addScaledVector(this.arrowVel, effectiveDt);
       this.arrowMesh.position.copy(this.arrowPos);
 
-      // Rotate arrow tip in flight direction
-      const forwardTarget = this.arrowPos.clone().add(this.arrowVel);
-      this.arrowMesh.lookAt(forwardTarget);
+      // Rotate arrow tip in flight direction (tip is on local -Z, so face +Z away)
+      const backwardTarget = this.arrowPos.clone().sub(this.arrowVel);
+      this.arrowMesh.lookAt(backwardTarget);
 
       // 🎥 DYNAMIC ARROW-FOLLOW CAMERA (Third-person chase cam behind the arrow)
       const targetCamPos = new THREE.Vector3(
@@ -1176,6 +1191,8 @@ export class TuhoPalaceArcherEngine {
 
   destroy() {
     net.dispose();
+    this.container.removeEventListener('mousemove', this.onAimMove);
+    window.removeEventListener('mouseup', this.onAimRelease);
     if (this.throwTimer !== null) {
       clearTimeout(this.throwTimer);
       this.throwTimer = null;
