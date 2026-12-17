@@ -1,6 +1,6 @@
 import confetti from 'canvas-confetti';
 import { soundFX } from '../audio';
-import { kidsGamification } from '../gamification';
+import { kidsGamification, launchFireworks, showVictoryOverlay } from '../gamification';
 import { net } from '../netManager';
 
 const WORLD = 2400;
@@ -518,7 +518,8 @@ export class WiggleWormEngine {
       if (this.mode !== 'solo') {
         net.send({ t: 'end', w: 1 });
         kidsGamification.addStamp('wiggleworm');
-        confetti({ particleCount: 160, spread: 95, origin: { y: 0.5 } });
+        launchFireworks();
+        showVictoryOverlay('You Win!', 'MEGA WORM first!');
         soundFX.playSuccess();
         this.showBanner('🏆 MEGA WORM first! You win!');
         setTimeout(() => {
@@ -535,7 +536,8 @@ export class WiggleWormEngine {
     if (won) {
       soundFX.playSuccess();
       kidsGamification.addStamp('wiggleworm');
-      confetti({ particleCount: 160, spread: 95, origin: { y: 0.5 } });
+      launchFireworks();
+      showVictoryOverlay('You Win!', 'Mega Worm!');
       this.showBanner('🏆 MEGA WORM! You win!');
       if (guide) guide.innerHTML = 'Longest worm in the garden! Tap <b>Start</b> to replay!';
     } else {

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import confetti from 'canvas-confetti';
 import { soundFX } from '../audio';
-import { kidsGamification } from '../gamification';
+import { kidsGamification, launchFireworks, showVictoryOverlay } from '../gamification';
 import { cuteCharacter, PINK_TIGER, SKY_BUNNY } from './cuteCharacters';
 import { net } from '../netManager';
 
@@ -1096,7 +1096,8 @@ export class TuhoPalaceArcherEngine {
         kidsGamification.addStamp('tuho');
       }
       soundFX.playSuccess();
-      confetti({ particleCount: 130, spread: 95, origin: { y: 0.5 } });
+      launchFireworks(2200);
+      showVictoryOverlay('You Win!', `Round to Bunny! ${this.roundPlayer} - ${this.roundTiger}`);
       msg = `🏆 Round to Bunny! ${this.roundPlayer} - ${this.roundTiger}`;
     } else if (this.roundTiger > this.roundPlayer) {
       this.winsTiger++;
@@ -1107,6 +1108,8 @@ export class TuhoPalaceArcherEngine {
         if (this.mySide === 'tiger') {
           kidsGamification.addStamp('tuho');
           soundFX.playSuccess();
+          launchFireworks(2200);
+          showVictoryOverlay('You Win!', `Round to Tiger! ${this.roundTiger} - ${this.roundPlayer}`);
         } else {
           soundFX.playDrum();
         }

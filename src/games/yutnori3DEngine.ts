@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import confetti from 'canvas-confetti';
 import { soundFX } from '../audio';
-import { kidsGamification } from '../gamification';
+import { kidsGamification, launchFireworks, showVictoryOverlay } from '../gamification';
 import { net } from '../netManager';
 
 // Characters & seat palettes (up to 4 seats)
@@ -2023,7 +2023,8 @@ export class YutNori3DGameEngine {
     if (isMine) {
       soundFX.playSuccess();
       kidsGamification.addStamp('yutnori');
-      confetti({ particleCount: 160, spread: 95, origin: { y: 0.5 } });
+      launchFireworks();
+      showVictoryOverlay('You Win!', `${names} wins the race!`);
     } else {
       soundFX.playDrum();
     }

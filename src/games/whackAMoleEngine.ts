@@ -1,11 +1,11 @@
-import confetti from 'canvas-confetti';
 import { soundFX } from '../audio';
-import { kidsGamification } from '../gamification';
+import { kidsGamification, launchFireworks, showVictoryOverlay } from '../gamification';
 
 const WAM_LEVELS = [
   { seconds: 30, upBase: 1050, spawnGap: 220, goldenChance: 0.18, cols: 3, rows: 3 },
   { seconds: 30, upBase: 880, spawnGap: 170, goldenChance: 0.24, cols: 4, rows: 3 },
   { seconds: 30, upBase: 720, spawnGap: 120, goldenChance: 0.30, cols: 4, rows: 4 },
+  { seconds: 30, upBase: 580, spawnGap: 90, goldenChance: 0.34, cols: 5, rows: 4 },
 ] as const;
 
 const WAM_PASS_RATIO = 0.8;
@@ -225,7 +225,7 @@ export class WhackAMoleEngine {
             <div class="flex items-center gap-3 bg-white/90 backdrop-blur-md px-4 py-2.5 rounded-2xl border-2 border-slate-200 shadow-xl">
               <div class="text-center">
                 <span class="text-[10px] text-slate-500 block font-bold uppercase">Level</span>
-                <span id="wam-level" class="font-jua text-2xl text-violet-600 leading-none">1/3</span>
+                <span id="wam-level" class="font-jua text-2xl text-violet-600 leading-none">1/${WAM_LEVELS.length}</span>
               </div>
               <div class="text-center">
                 <span class="text-[10px] text-slate-500 block font-bold uppercase">Score</span>
@@ -756,13 +756,9 @@ export class WhackAMoleEngine {
     } else if (passed) {
       soundFX.playSuccess();
       kidsGamification.addStamp('whackamole');
-      confetti({
-        particleCount: 170,
-        spread: 100,
-        origin: { y: 0.5 },
-        colors: ['#e11d48', '#2563eb', '#eab308', '#ffffff', '#1e293b']
-      });
-      this.showBanner(`🏆 All 3 levels cleared — ${this.score} points!`);
+      launchFireworks();
+      showVictoryOverlay('You Win!', `All ${WAM_LEVELS.length} levels cleared — ${this.score} points!`);
+      this.showBanner(`🏆 All ${WAM_LEVELS.length} levels cleared — ${this.score} points!`);
       this.setGuide('You cleared every level! Tap 🔁 New Game to play again.');
     } else {
       soundFX.playDrum();

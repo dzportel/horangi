@@ -1,6 +1,6 @@
 import confetti from 'canvas-confetti';
 import { soundFX } from '../audio';
-import { kidsGamification } from '../gamification';
+import { kidsGamification, launchFireworks, showVictoryOverlay } from '../gamification';
 
 // Kid-friendly plush dolls for the crane game (인형뽑기)
 const DOLL_EMOJI = ['🧸', '🐯', '🐰', '🐻', '🐼', '🦊', '🐨', '🐹', '🐣', '🦄'];
@@ -371,7 +371,8 @@ export class ClawMachineEngine {
     this.playing = false;
     this.stopMove();
     kidsGamification.addStamp('clawmachine');
-    confetti({ particleCount: 170, spread: 95, origin: { y: 0.5 } });
+    launchFireworks();
+    showVictoryOverlay('You Win!', 'You caught every doll!');
     this.showBanner('🏆 You caught every doll!');
     this.setGuide('Amazing! Tap 🔁 New Game to play again!');
   }

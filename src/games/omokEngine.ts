@@ -1,6 +1,5 @@
-import confetti from 'canvas-confetti';
 import { soundFX } from '../audio';
-import { kidsGamification } from '../gamification';
+import { kidsGamification, launchFireworks, showVictoryOverlay } from '../gamification';
 
 const SIZE = 13;
 const EMPTY = 0;
@@ -269,7 +268,8 @@ export class OmokEngine {
   private winGame() {
     soundFX.playSuccess();
     kidsGamification.addStamp('omok');
-    confetti({ particleCount: 160, spread: 95, origin: { y: 0.5 } });
+    launchFireworks();
+    showVictoryOverlay('You Win!', 'Five in a row!');
     this.showBanner('🏆 Five in a row — you win!');
     this.setGuide('Amazing! Tap 🔁 New Game for a rematch.');
   }

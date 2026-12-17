@@ -1,6 +1,5 @@
-import confetti from 'canvas-confetti';
 import { soundFX } from '../audio';
-import { kidsGamification } from '../gamification';
+import { kidsGamification, launchFireworks, showVictoryOverlay } from '../gamification';
 import { net } from '../netManager';
 
 const FOLK_EMOJI = ['🐯', '🐰', '🎲', '🎯', '🏮', '🥁', '🪁', '🍡', '🐢', '☀️', '🌸', '🥢'];
@@ -9,6 +8,7 @@ const MM_LEVELS = [
   { pairs: 6, cols: 4, seconds: 60 },
   { pairs: 8, cols: 4, seconds: 80 },
   { pairs: 10, cols: 5, seconds: 100 },
+  { pairs: 12, cols: 6, seconds: 110 },
 ] as const;
 
 interface Card {
@@ -86,14 +86,14 @@ export class MemoryMatchEngine {
               <span class="text-3xl animate-float">🃏</span>
               <div>
                 <h3 class="font-jua text-lg text-violet-950 tracking-wide">FOLK MEMORY MATCH</h3>
-                <div class="text-xs text-violet-700 font-bold">Tea House Steps • 3 levels — find all the pairs!</div>
+                <div class="text-xs text-violet-700 font-bold">Tea House Steps • ${MM_LEVELS.length} levels — find all the pairs!</div>
               </div>
             </div>
 
             <div class="flex items-center gap-3 bg-white/90 backdrop-blur-md px-4 py-2.5 rounded-2xl border-2 border-slate-200 shadow-xl">
               <div class="text-center">
                 <span class="text-[10px] text-slate-500 block font-bold uppercase">Level</span>
-                <span id="mm-level" class="font-jua text-2xl text-violet-600 leading-none">1/3</span>
+                <span id="mm-level" class="font-jua text-2xl text-violet-600 leading-none">1/${MM_LEVELS.length}</span>
               </div>
               <div class="text-center">
                 <span class="text-[10px] text-slate-500 block font-bold uppercase">Pairs</span>
@@ -121,7 +121,7 @@ export class MemoryMatchEngine {
           <div class="flex items-center justify-between gap-2">
             <div class="bg-white/90 backdrop-blur-md px-3.5 py-2 rounded-xl border-2 border-slate-200 text-xs text-slate-700 shadow-xl flex items-center gap-2">
               <span class="text-violet-500 text-base">🧠</span>
-              <span id="mm-guide-text">Tap Start Adventure to play 3 levels!</span>
+              <span id="mm-guide-text">Tap Start Adventure to play ${MM_LEVELS.length} levels!</span>
             </div>
             <button id="btn-mm-restart" class="px-5 py-2.5 bg-gradient-to-r from-violet-500 to-purple-600 hover:from-violet-600 active:scale-95 text-white font-jua rounded-2xl shadow-lg border-b-4 border-purple-800 transition">
               🔁 New Game
@@ -139,13 +139,13 @@ export class MemoryMatchEngine {
         <div id="mm-setup" class="absolute inset-0 z-40 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
           <div class="bg-white rounded-3xl border-4 border-violet-300 shadow-2xl p-6 max-w-sm w-full text-center">
             <h2 class="font-jua text-3xl text-violet-950 mb-1">🃏 Memory Match!</h2>
-            <p class="text-xs text-slate-600 font-bold mb-5">Flip two cards at a time.<br>Find every pair to clear the level — beat all 3!</p>
+            <p class="text-xs text-slate-600 font-bold mb-5">Flip two cards at a time.<br>Find every pair to clear the level — beat all ${MM_LEVELS.length}!</p>
             <div class="flex flex-col gap-3">
               <button id="btn-mm-adventure" class="w-full py-4 bg-gradient-to-r from-violet-500 to-purple-600 text-white font-jua text-xl rounded-2xl shadow-lg border-b-4 border-purple-800 active:scale-95 transition">
-                🚀 Start Adventure — 3 Levels
+                🚀 Start Adventure — ${MM_LEVELS.length} Levels
               </button>
             </div>
-            <p class="text-[11px] text-slate-500 font-bold mt-3">Level 1: 6 pairs → Level 2: 8 pairs → Level 3: 10 pairs</p>
+            <p class="text-[11px] text-slate-500 font-bold mt-3">Level 1: 6 pairs → Level 2: 8 pairs → Level 3: 10 pairs → Level 4: 12 pairs</p>
 
             <div class="mt-5 border-t-2 border-dashed border-violet-200 pt-4">
               <p class="text-[11px] text-violet-600 font-black uppercase tracking-wide mb-1">🌐 Play online with a friend!</p>
@@ -332,7 +332,7 @@ export class MemoryMatchEngine {
     if (grid) grid.innerHTML = '';
     this.cards = [];
     const guide = document.getElementById('mm-guide-text');
-    if (guide) guide.textContent = 'Tap Start Adventure to play 3 levels!';
+    if (guide) guide.textContent = `Tap Start Adventure to play ${MM_LEVELS.length} levels!`;
     this.status('');
   }
 
@@ -554,7 +554,8 @@ export class MemoryMatchEngine {
       this.showBanner('🤝 Tie game! Rematch time!');
     } else if (iWon) {
       kidsGamification.addStamp('memorymatch');
-      confetti({ particleCount: 150, spread: 95, origin: { y: 0.5 } });
+      launchFireworks();
+      showVictoryOverlay('You Win!', `Duel won ${this.mode === 'host' ? this.pairsByHost : this.pairsByGuest} - ${this.mode === 'host' ? this.pairsByGuest : this.pairsByHost}!`);
       this.showBanner(`🏆 You win ${this.mode === 'host' ? this.pairsByHost : this.pairsByGuest} - ${this.mode === 'host' ? this.pairsByGuest : this.pairsByHost}!`);
     } else {
       this.showBanner('💪 Friend wins this duel!');
@@ -603,8 +604,9 @@ export class MemoryMatchEngine {
       }, 1900);
     } else {
       kidsGamification.addStamp('memorymatch');
-      confetti({ particleCount: 150, spread: 95, origin: { y: 0.5 } });
-      this.showBanner(`🏆 All 3 levels cleared in ${this.moves} flips!`);
+      launchFireworks();
+      showVictoryOverlay('You Win!', `All ${MM_LEVELS.length} levels cleared in ${this.moves} flips!`);
+      this.showBanner(`🏆 All ${MM_LEVELS.length} levels cleared in ${this.moves} flips!`);
       if (guide) guide.textContent = 'You cleared every level! Tap 🔁 New Game to play again!';
     }
   }
@@ -618,7 +620,8 @@ export class MemoryMatchEngine {
     if (won) {
       soundFX.playSuccess();
       kidsGamification.addStamp('memorymatch');
-      confetti({ particleCount: 150, spread: 95, origin: { y: 0.5 } });
+      launchFireworks();
+      showVictoryOverlay('You Win!', `All pairs found in ${this.moves} flips!`);
       this.showBanner(`🏆 All pairs found in ${this.moves} flips!`);
       if (guide) guide.textContent = 'You did it! Tap 🔁 New Game to play again!';
       if (this.bestMoves === null || this.moves < this.bestMoves) {
