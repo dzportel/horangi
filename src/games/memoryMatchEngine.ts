@@ -5,6 +5,12 @@ import { net } from '../netManager';
 
 const FOLK_EMOJI = ['🐯', '🐰', '🎲', '🎯', '🏮', '🥁', '🪁', '🍡', '🐢', '☀️', '🌸', '🥢'];
 
+const MM_LEVELS = [
+  { pairs: 6, cols: 4, seconds: 60 },
+  { pairs: 8, cols: 4, seconds: 80 },
+  { pairs: 10, cols: 5, seconds: 100 },
+] as const;
+
 interface Card {
   emoji: string;
   flipped: boolean;
@@ -19,12 +25,17 @@ export class MemoryMatchEngine {
   private lockBoard = false;
   private moves = 0;
   private matchedPairs = 0;
-  private totalPairs = 8;
-  private timeLeft = 90;
+  private totalPairs = 6;
+  private timeLeft = 60;
   private timerId: number | null = null;
   private playing = false;
   private bestMoves: number | null = null;
   private resizeObserver: ResizeObserver | null = null;
+
+  private level = 1;
+  private cols = 4;
+  private advanceTimer: number | null = null;
+  private destroyed = false;
 
   // Online duel state
   private mode: 'solo' | 'host' | 'guest' = 'solo';
@@ -75,11 +86,15 @@ export class MemoryMatchEngine {
               <span class="text-3xl animate-float">🃏</span>
               <div>
                 <h3 class="font-jua text-lg text-violet-950 tracking-wide">FOLK MEMORY MATCH</h3>
-                <div class="text-xs text-violet-700 font-bold">Tea House Steps • Find all the pairs!</div>
+                <div class="text-xs text-violet-700 font-bold">Tea House Steps • 3 levels — find all the pairs!</div>
               </div>
             </div>
 
             <div class="flex items-center gap-3 bg-white/90 backdrop-blur-md px-4 py-2.5 rounded-2xl border-2 border-slate-200 shadow-xl">
+              <div class="text-center">
+                <span class="text-[10px] text-slate-500 block font-bold uppercase">Level</span>
+                <span id="mm-level" class="font-jua text-2xl text-violet-600 leading-none">1/3</span>
+              </div>
               <div class="text-center">
                 <span class="text-[10px] text-slate-500 block font-bold uppercase">Pairs</span>
                 <span id="mm-pairs" class="font-jua text-2xl text-slate-900 leading-none">0/${this.totalPairs}</span>
@@ -90,7 +105,7 @@ export class MemoryMatchEngine {
               </div>
               <div class="text-center">
                 <span class="text-[10px] text-slate-500 block font-bold uppercase">Time</span>
-                <span id="mm-timer" class="font-jua text-2xl text-slate-900 leading-none">90s</span>
+                <span id="mm-timer" class="font-jua text-2xl text-slate-900 leading-none">60s</span>
               </div>
               <div class="text-center">
                 <span class="text-[10px] text-slate-500 block font-bold uppercase">Best</span>
@@ -99,14 +114,14 @@ export class MemoryMatchEngine {
             </div>
           </div>
 
-          <div id="mm-board" class="flex-1 flex items-center justify-center py-3">
+          <div id="mm-board" class="flex-1 min-h-0 flex items-center justify-center py-3 overflow-hidden">
             <div id="mm-grid" class="grid gap-2 md:gap-3"></div>
           </div>
 
           <div class="flex items-center justify-between gap-2">
             <div class="bg-white/90 backdrop-blur-md px-3.5 py-2 rounded-xl border-2 border-slate-200 text-xs text-slate-700 shadow-xl flex items-center gap-2">
               <span class="text-violet-500 text-base">🧠</span>
-              <span id="mm-guide-text">Pick a board size to start!</span>
+              <span id="mm-guide-text">Tap Start Adventure to play 3 levels!</span>
             </div>
             <button id="btn-mm-restart" class="px-5 py-2.5 bg-gradient-to-r from-violet-500 to-purple-600 hover:from-violet-600 active:scale-95 text-white font-jua rounded-2xl shadow-lg border-b-4 border-purple-800 transition">
               🔁 New Game
@@ -124,15 +139,13 @@ export class MemoryMatchEngine {
         <div id="mm-setup" class="absolute inset-0 z-40 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
           <div class="bg-white rounded-3xl border-4 border-violet-300 shadow-2xl p-6 max-w-sm w-full text-center">
             <h2 class="font-jua text-3xl text-violet-950 mb-1">🃏 Memory Match!</h2>
-            <p class="text-xs text-slate-600 font-bold mb-5">Flip two cards at a time.<br>Matching pairs stay open — find them all!</p>
+            <p class="text-xs text-slate-600 font-bold mb-5">Flip two cards at a time.<br>Find every pair to clear the level — beat all 3!</p>
             <div class="flex flex-col gap-3">
-              <button id="btn-mm-easy" class="w-full py-4 bg-gradient-to-r from-emerald-500 to-green-600 text-white font-jua text-xl rounded-2xl shadow-lg border-b-4 border-green-800 active:scale-95 transition">
-                🌱 Easy — 6 pairs (solo)
-              </button>
-              <button id="btn-mm-hard" class="w-full py-4 bg-gradient-to-r from-violet-500 to-purple-600 text-white font-jua text-xl rounded-2xl shadow-lg border-b-4 border-purple-800 active:scale-95 transition">
-                🌳 Tricky — 8 pairs (solo)
+              <button id="btn-mm-adventure" class="w-full py-4 bg-gradient-to-r from-violet-500 to-purple-600 text-white font-jua text-xl rounded-2xl shadow-lg border-b-4 border-purple-800 active:scale-95 transition">
+                🚀 Start Adventure — 3 Levels
               </button>
             </div>
+            <p class="text-[11px] text-slate-500 font-bold mt-3">Level 1: 6 pairs → Level 2: 8 pairs → Level 3: 10 pairs</p>
 
             <div class="mt-5 border-t-2 border-dashed border-violet-200 pt-4">
               <p class="text-[11px] text-violet-600 font-black uppercase tracking-wide mb-1">🌐 Play online with a friend!</p>
@@ -160,14 +173,7 @@ export class MemoryMatchEngine {
   }
 
   private bindControls() {
-    document.getElementById('btn-mm-easy')?.addEventListener('click', () => {
-      this.totalPairs = 6;
-      this.startSolo();
-    });
-    document.getElementById('btn-mm-hard')?.addEventListener('click', () => {
-      this.totalPairs = 8;
-      this.startSolo();
-    });
+    document.getElementById('btn-mm-adventure')?.addEventListener('click', () => this.startAdventure());
     document.getElementById('btn-mm-restart')?.addEventListener('click', () => {
       soundFX.playPop();
       net.dispose();
@@ -279,6 +285,12 @@ export class MemoryMatchEngine {
 
   private beginOnlineGame(deck: string[]) {
     document.getElementById('mm-setup')?.classList.add('hidden');
+    if (this.advanceTimer !== null) {
+      clearTimeout(this.advanceTimer);
+      this.advanceTimer = null;
+    }
+    this.level = 1;
+    this.cols = 4;
     this.totalPairs = 8;
     this.moves = 0;
     this.matchedPairs = 0;
@@ -311,35 +323,53 @@ export class MemoryMatchEngine {
       clearInterval(this.timerId);
       this.timerId = null;
     }
+    if (this.advanceTimer !== null) {
+      clearTimeout(this.advanceTimer);
+      this.advanceTimer = null;
+    }
     document.getElementById('mm-setup')?.classList.remove('hidden');
     const grid = document.getElementById('mm-grid');
     if (grid) grid.innerHTML = '';
     this.cards = [];
     const guide = document.getElementById('mm-guide-text');
-    if (guide) guide.textContent = 'Pick a board size to start!';
+    if (guide) guide.textContent = 'Tap Start Adventure to play 3 levels!';
     this.status('');
   }
 
-  private startSolo() {
+  private startAdventure() {
     net.dispose();
     this.mode = 'solo';
     this.hostedRoom = '';
-    this.startGame();
+    this.level = 1;
+    this.startLevel();
   }
 
-  private startGame() {
+  private startLevel() {
+    const cfg = MM_LEVELS[this.level - 1] ?? MM_LEVELS[0];
+    this.totalPairs = cfg.pairs;
+    this.cols = cfg.cols;
+    this.startGame(cfg.seconds);
+  }
+
+  private startGame(seconds: number) {
     document.getElementById('mm-setup')?.classList.add('hidden');
+    if (this.advanceTimer !== null) {
+      clearTimeout(this.advanceTimer);
+      this.advanceTimer = null;
+    }
     this.moves = 0;
     this.matchedPairs = 0;
     this.firstPick = null;
     this.lockBoard = false;
     this.playing = true;
-    this.timeLeft = this.totalPairs === 6 ? 60 : 90;
+    this.timeLeft = seconds;
     this.updateHUD();
+    const timerEl = document.getElementById('mm-timer');
+    if (timerEl) timerEl.textContent = `${seconds}s`;
     this.buildBoard();
 
     const guide = document.getElementById('mm-guide-text');
-    if (guide) guide.textContent = 'Flip two cards to find a matching pair!';
+    if (guide) guide.textContent = `Level ${this.level} of ${MM_LEVELS.length} — find all ${this.totalPairs} pairs!`;
 
     if (this.timerId !== null) clearInterval(this.timerId);
     this.timerId = window.setInterval(() => {
@@ -407,7 +437,7 @@ export class MemoryMatchEngine {
     const count = this.cards.length;
     if (!count) return;
 
-    const cols = 4;
+    const cols = this.cols;
     const rows = Math.ceil(count / cols);
     const gap = window.matchMedia('(min-width: 768px)').matches ? 12 : 8;
     const style = getComputedStyle(board);
@@ -472,7 +502,7 @@ export class MemoryMatchEngine {
         this.showBanner(['Great match! ✨', 'You found it! 🎉', 'Amazing memory! 🧠'][Math.floor(Math.random() * 3)]);
         if (this.matchedPairs === this.totalPairs) {
           this.playing = false;
-          this.finish(true);
+          this.completeLevel();
         }
       } else {
         // Online duel: matched pairs belong to the current turn's player
@@ -535,10 +565,48 @@ export class MemoryMatchEngine {
   }
 
   private updateHUD() {
+    const levelEl = document.getElementById('mm-level');
     const pairs = document.getElementById('mm-pairs');
     const moves = document.getElementById('mm-moves');
+    if (levelEl) levelEl.textContent = this.mode === 'solo' ? `${this.level}/${MM_LEVELS.length}` : 'Duel';
     if (pairs) pairs.textContent = `${this.matchedPairs}/${this.totalPairs}`;
     if (moves) moves.textContent = `${this.moves}`;
+  }
+
+  private recordBest() {
+    if (this.bestMoves === null || this.moves < this.bestMoves) {
+      this.bestMoves = this.moves;
+      const best = document.getElementById('mm-best');
+      if (best) best.textContent = `${this.bestMoves}`;
+    }
+  }
+
+  private completeLevel() {
+    if (this.timerId !== null) {
+      clearInterval(this.timerId);
+      this.timerId = null;
+    }
+    this.playing = false;
+    this.recordBest();
+    soundFX.playSuccess();
+
+    const guide = document.getElementById('mm-guide-text');
+
+    if (this.level < MM_LEVELS.length) {
+      this.showBanner(`⭐ Level ${this.level} cleared!`);
+      if (guide) guide.textContent = `Level ${this.level} cleared! Get ready for level ${this.level + 1}…`;
+      this.advanceTimer = window.setTimeout(() => {
+        this.advanceTimer = null;
+        if (this.destroyed || this.mode !== 'solo') return;
+        this.level++;
+        this.startLevel();
+      }, 1900);
+    } else {
+      kidsGamification.addStamp('memorymatch');
+      confetti({ particleCount: 150, spread: 95, origin: { y: 0.5 } });
+      this.showBanner(`🏆 All 3 levels cleared in ${this.moves} flips!`);
+      if (guide) guide.textContent = 'You cleared every level! Tap 🔁 New Game to play again!';
+    }
   }
 
   private finish(won: boolean) {
@@ -587,9 +655,15 @@ export class MemoryMatchEngine {
   }
 
   destroy() {
+    this.destroyed = true;
+    this.playing = false;
     if (this.timerId !== null) {
       clearInterval(this.timerId);
       this.timerId = null;
+    }
+    if (this.advanceTimer !== null) {
+      clearTimeout(this.advanceTimer);
+      this.advanceTimer = null;
     }
     if (this.resizeObserver) {
       this.resizeObserver.disconnect();

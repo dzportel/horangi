@@ -2,8 +2,13 @@ import confetti from 'canvas-confetti';
 import { soundFX } from '../audio';
 import { kidsGamification } from '../gamification';
 
-const HOLE_COUNT = 9;
-const GAME_SECONDS = 30;
+const WAM_LEVELS = [
+  { seconds: 30, upBase: 1050, spawnGap: 220, goldenChance: 0.18, cols: 3, rows: 3 },
+  { seconds: 30, upBase: 880, spawnGap: 170, goldenChance: 0.24, cols: 4, rows: 3 },
+  { seconds: 30, upBase: 720, spawnGap: 120, goldenChance: 0.30, cols: 4, rows: 4 },
+] as const;
+
+const WAM_PASS_RATIO = 0.8;
 
 export class WhackAMoleEngine {
   private container: HTMLElement;
@@ -14,13 +19,18 @@ export class WhackAMoleEngine {
 
   private score = 0;
   private best = 0;
-  private timeLeft = GAME_SECONDS;
+  private level = 1;
+  private cols = 3;
+  private rows = 3;
+  private spawnedValue = 0;
+  private timeLeft = WAM_LEVELS[0].seconds;
   private playing = false;
   private destroyed = false;
 
   private spawnTimer: number | null = null;
   private hideTimer: number | null = null;
   private countdownId: number | null = null;
+  private levelAdvanceTimer: number | null = null;
   private floatTimers = new Set<number>();
   private resizeObserver: ResizeObserver | null = null;
 
@@ -33,7 +43,6 @@ export class WhackAMoleEngine {
     this.container = container;
     this.initDOM();
     this.bindControls();
-    this.buildHoles();
     this.startGame();
   }
 
@@ -215,8 +224,16 @@ export class WhackAMoleEngine {
 
             <div class="flex items-center gap-3 bg-white/90 backdrop-blur-md px-4 py-2.5 rounded-2xl border-2 border-slate-200 shadow-xl">
               <div class="text-center">
+                <span class="text-[10px] text-slate-500 block font-bold uppercase">Level</span>
+                <span id="wam-level" class="font-jua text-2xl text-violet-600 leading-none">1/3</span>
+              </div>
+              <div class="text-center">
                 <span class="text-[10px] text-slate-500 block font-bold uppercase">Score</span>
                 <span id="wam-score" class="font-jua text-2xl text-emerald-600 leading-none">0</span>
+              </div>
+              <div class="text-center">
+                <span class="text-[10px] text-slate-500 block font-bold uppercase">Goal</span>
+                <span id="wam-goal" class="font-jua text-2xl text-amber-600 leading-none">0</span>
               </div>
               <div class="text-center">
                 <span class="text-[10px] text-slate-500 block font-bold uppercase">Time</span>
@@ -272,11 +289,12 @@ export class WhackAMoleEngine {
     const board = document.getElementById('wam-board');
     if (!board) return;
     board.innerHTML = '';
-    board.style.gridTemplateColumns = 'repeat(3, 1fr)';
-    board.style.gridTemplateRows = 'repeat(3, 1fr)';
+    board.style.gridTemplateColumns = `repeat(${this.cols}, 1fr)`;
+    board.style.gridTemplateRows = `repeat(${this.rows}, 1fr)`;
     this.holes = [];
 
-    for (let i = 0; i < HOLE_COUNT; i++) {
+    const count = this.cols * this.rows;
+    for (let i = 0; i < count; i++) {
       const hole = document.createElement('div');
       hole.className = 'wam-hole';
       hole.innerHTML = '<span class="wam-mole"></span>';
@@ -304,37 +322,54 @@ export class WhackAMoleEngine {
     const w = area.clientWidth - 8;
     const h = area.clientHeight - 8;
     if (w <= 0 || h <= 0) return;
-    const size = Math.max(200, Math.min(w, h, 560));
-    board.style.width = `${size}px`;
-    board.style.height = `${size}px`;
-    board.style.setProperty('--wam-emoji', `${Math.round((size / 3) * 0.78)}px`);
+
+    const gap = 8;
+    const cell = Math.max(
+      44,
+      Math.min(
+        (w - gap * (this.cols - 1)) / this.cols,
+        (h - gap * (this.rows - 1)) / this.rows,
+        170
+      )
+    );
+    const bw = cell * this.cols + gap * (this.cols - 1);
+    const bh = cell * this.rows + gap * (this.rows - 1);
+
+    board.style.width = `${bw}px`;
+    board.style.height = `${bh}px`;
+    board.style.setProperty('--wam-emoji', `${Math.round(cell * 0.78)}px`);
 
     const base = document.getElementById('wam-base');
     if (base) {
-      const baseSize = Math.round(size * 1.04);
-      base.style.width = `${baseSize}px`;
-      base.style.height = `${baseSize}px`;
+      base.style.width = `${Math.round(bw * 1.04)}px`;
+      base.style.height = `${Math.round(bh * 1.04)}px`;
     }
   }
 
+  private get cfg() {
+    return WAM_LEVELS[this.level - 1] ?? WAM_LEVELS[0];
+  }
+
   private startGame() {
+    this.startLevel(1);
+  }
+
+  private startLevel(level: number) {
     this.stop();
+    this.level = Math.min(Math.max(1, level), WAM_LEVELS.length);
     this.playing = true;
     this.score = 0;
-    this.timeLeft = GAME_SECONDS;
+    this.spawnedValue = 0;
+    this.activeValue = 1;
     this.activeIndex = null;
+    this.timeLeft = this.cfg.seconds;
+    this.cols = this.cfg.cols;
+    this.rows = this.cfg.rows;
 
-    this.holes.forEach((hole) => {
-      hole.classList.remove('up', 'hit', 'golden');
-      const mole = hole.querySelector('.wam-mole');
-      if (mole) {
-        mole.textContent = '';
-        mole.classList.remove('golden');
-      }
-    });
+    this.buildHoles();
 
     this.updateHUD();
-    this.setGuide('Tap the moles before they hide!');
+    this.setGuide(`Level ${this.level}: catch ${Math.round(WAM_PASS_RATIO * 100)}% of the points!`);
     this.hideBanner();
 
     this.scheduleSpawn(600);
@@ -342,7 +377,7 @@ export class WhackAMoleEngine {
       if (!this.playing) return;
       this.timeLeft--;
       this.updateHUD();
-      if (this.timeLeft <= 0) this.endGame();
+      if (this.timeLeft <= 0) this.finishLevel();
     }, 1000);
   }
 
@@ -361,13 +396,13 @@ export class WhackAMoleEngine {
     if (this.activeIndex !== null) this.hideMole(this.activeIndex);
 
     const options: number[] = [];
-    for (let i = 0; i < HOLE_COUNT; i++) {
+    for (let i = 0; i < this.holes.length; i++) {
       if (i !== this.activeIndex) options.push(i);
     }
     if (options.length === 0) return;
 
     const index = options[Math.floor(Math.random() * options.length)];
-    const golden = Math.random() < 0.18;
+    const golden = Math.random() < this.cfg.goldenChance;
     this.activeValue = golden ? 3 : 1;
 
     if (golden && Math.random() < 0.65) {
@@ -377,11 +412,11 @@ export class WhackAMoleEngine {
 
     this.showMole(index, golden);
 
-    const upTime = Math.max(480, 1050 - this.score * 10);
+    const upTime = Math.max(430, this.cfg.upBase - this.score * 8);
     this.hideTimer = window.setTimeout(() => {
       this.hideTimer = null;
       this.hideMole(index);
-      this.scheduleSpawn(200);
+      this.scheduleSpawn(this.cfg.spawnGap);
     }, upTime);
   }
 
@@ -404,7 +439,7 @@ export class WhackAMoleEngine {
 
       let destIndex = fromIndex;
       while (destIndex === fromIndex) {
-        destIndex = Math.floor(Math.random() * HOLE_COUNT);
+        destIndex = Math.floor(Math.random() * this.holes.length);
       }
       this.walkGoldenMole(fromIndex, destIndex);
     }, 520);
@@ -491,7 +526,7 @@ export class WhackAMoleEngine {
     this.hideTimer = window.setTimeout(() => {
       this.hideTimer = null;
       this.hideMole(destIndex);
-      this.scheduleSpawn(220);
+      this.scheduleSpawn(this.cfg.spawnGap);
     }, 950);
   }
 
@@ -521,6 +556,13 @@ export class WhackAMoleEngine {
       mole.classList.toggle('golden', golden);
     }
     hole.classList.add('up');
+
+    // Track the total points offered in this level so we can require 80% of it.
+    // The golden "peek" before it walks is not hittable, so it is not counted.
+    if (!this.walking) {
+      this.spawnedValue += golden ? 3 : 1;
+      this.updateHUD();
+    }
   }
 
   private moleSvg(golden: boolean, walking = false): string {
@@ -625,7 +667,7 @@ export class WhackAMoleEngine {
     else soundFX.playPop();
 
     this.updateHUD();
-    this.scheduleSpawn(170);
+    this.scheduleSpawn(this.cfg.spawnGap);
   }
 
   private spawnFloat(hole: HTMLElement, text: string) {
@@ -691,7 +733,7 @@ export class WhackAMoleEngine {
     this.floatTimers.add(hammerTimer);
   }
 
-  private endGame() {
+  private finishLevel() {
     this.playing = false;
     this.stop();
     if (this.activeIndex !== null) this.hideMole(this.activeIndex);
@@ -699,29 +741,45 @@ export class WhackAMoleEngine {
     if (this.score > this.best) this.best = this.score;
     this.updateHUD();
 
-    if (this.score >= 10) {
+    const target = Math.ceil(this.spawnedValue * WAM_PASS_RATIO);
+    const passed = this.spawnedValue > 0 && this.score >= target;
+
+    if (passed && this.level < WAM_LEVELS.length) {
+      soundFX.playSuccess();
+      this.showBanner(`⭐ Level ${this.level} cleared!`);
+      this.setGuide(`Great job! Next up — Level ${this.level + 1}.`);
+      this.levelAdvanceTimer = window.setTimeout(() => {
+        this.levelAdvanceTimer = null;
+        if (this.destroyed) return;
+        this.startLevel(this.level + 1);
+      }, 1900);
+    } else if (passed) {
       soundFX.playSuccess();
       kidsGamification.addStamp('whackamole');
       confetti({
-        particleCount: 150,
-        spread: 95,
+        particleCount: 170,
+        spread: 100,
         origin: { y: 0.5 },
         colors: ['#e11d48', '#2563eb', '#eab308', '#ffffff', '#1e293b']
       });
-      this.showBanner(`🏆 Great job — ${this.score} points!`);
-      this.setGuide('You are a mole-whacking star! Tap 🔁 New Game to play again.');
+      this.showBanner(`🏆 All 3 levels cleared — ${this.score} points!`);
+      this.setGuide('You cleared every level! Tap 🔁 New Game to play again.');
     } else {
       soundFX.playDrum();
-      this.showBanner(`⏰ Time's up — ${this.score} points!`);
-      this.setGuide('Good try! Tap 🔁 New Game and beat your score.');
+      this.showBanner(`Level ${this.level} failed — needed ${target} pts`);
+      this.setGuide(`You scored ${this.score} of ${target} needed. Tap 🔁 New Game to retry.`);
     }
   }
 
   private updateHUD() {
+    const level = document.getElementById('wam-level');
     const score = document.getElementById('wam-score');
+    const goal = document.getElementById('wam-goal');
     const time = document.getElementById('wam-time');
     const best = document.getElementById('wam-best');
+    if (level) level.textContent = `${this.level}/${WAM_LEVELS.length}`;
     if (score) score.textContent = `${this.score}`;
+    if (goal) goal.textContent = `${Math.ceil(this.spawnedValue * WAM_PASS_RATIO)}`;
     if (time) time.textContent = `${Math.max(0, this.timeLeft)}s`;
     if (best) best.textContent = `${this.best}`;
   }
@@ -768,6 +826,10 @@ export class WhackAMoleEngine {
     if (this.countdownId !== null) {
       clearInterval(this.countdownId);
       this.countdownId = null;
+    }
+    if (this.levelAdvanceTimer !== null) {
+      clearTimeout(this.levelAdvanceTimer);
+      this.levelAdvanceTimer = null;
     }
   }
 

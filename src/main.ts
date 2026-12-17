@@ -94,10 +94,12 @@ class HorangiVillageApp {
             <div class="relative w-full h-[520px] md:h-[620px] p-4">
               
               <!-- Stone path connecting village landmarks -->
-              <svg class="absolute inset-0 w-full h-full pointer-events-none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M 280 200 Q 400 240 500 280 T 780 220" fill="none" stroke="#d97706" stroke-width="8" stroke-dasharray="12 12" opacity="0.3" />
-                <path d="M 500 280 Q 300 380 240 420" fill="none" stroke="#d97706" stroke-width="8" stroke-dasharray="12 12" opacity="0.3" />
-                <path d="M 500 280 Q 650 400 780 440" fill="none" stroke="#d97706" stroke-width="8" stroke-dasharray="12 12" opacity="0.3" />
+              <svg class="absolute inset-0 w-full h-full pointer-events-none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 620" preserveAspectRatio="none">
+                <path d="M 225 124 Q 368 205 512 285 Q 656 205 799 124" fill="none" stroke="#d97706" stroke-width="8" stroke-dasharray="12 12" opacity="0.3" />
+                <path d="M 512 285 Q 400 380 317 465" fill="none" stroke="#d97706" stroke-width="8" stroke-dasharray="12 12" opacity="0.3" />
+                <path d="M 512 285 Q 620 380 707 465" fill="none" stroke="#d97706" stroke-width="8" stroke-dasharray="12 12" opacity="0.3" />
+                <path d="M 154 285 Q 235 380 317 465" fill="none" stroke="#d97706" stroke-width="8" stroke-dasharray="12 12" opacity="0.3" />
+                <path d="M 707 465 Q 800 380 870 285" fill="none" stroke="#d97706" stroke-width="8" stroke-dasharray="12 12" opacity="0.3" />
               </svg>
 
               <!-- Render Interactive Landmark Nodes for each Game -->

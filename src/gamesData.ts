@@ -31,7 +31,7 @@ export const KOREAN_FOLK_GAMES: FolkGameDef[] = [
     ],
     locationInVillage: {
       x: 50,
-      y: 42,
+      y: 46,
       buildingName: 'Village Courtyard',
       buildingType: 'courtyard'
     }
@@ -50,8 +50,8 @@ export const KOREAN_FOLK_GAMES: FolkGameDef[] = [
       'Chain consecutive successful throws for huge combo stars!'
     ],
     locationInVillage: {
-      x: 76,
-      y: 35,
+      x: 78,
+      y: 20,
       buildingName: 'Pine Wind Pavilion',
       buildingType: 'pavilion'
     }
@@ -70,8 +70,8 @@ export const KOREAN_FOLK_GAMES: FolkGameDef[] = [
       'Try the big 4×4 board when you feel brave!'
     ],
     locationInVillage: {
-      x: 40,
-      y: 30,
+      x: 22,
+      y: 20,
       buildingName: 'Tea House Steps',
       buildingType: 'house'
     }
@@ -90,8 +90,8 @@ export const KOREAN_FOLK_GAMES: FolkGameDef[] = [
       'Catch every doll and drop it in the 🎁 chute to win!'
     ],
     locationInVillage: {
-      x: 14,
-      y: 62,
+      x: 15,
+      y: 46,
       buildingName: 'Toy Arcade',
       buildingType: 'house'
     }
@@ -110,8 +110,8 @@ export const KOREAN_FOLK_GAMES: FolkGameDef[] = [
       'Watch the Tiger and block its lines before it wins!'
     ],
     locationInVillage: {
-      x: 28,
-      y: 72,
+      x: 31,
+      y: 75,
       buildingName: 'Stone Garden',
       buildingType: 'courtyard'
     }
@@ -130,8 +130,8 @@ export const KOREAN_FOLK_GAMES: FolkGameDef[] = [
       'Score 10 points or more to earn your stamp!'
     ],
     locationInVillage: {
-      x: 62,
-      y: 72,
+      x: 69,
+      y: 75,
       buildingName: 'Mole Field',
       buildingType: 'tree'
     }
@@ -150,8 +150,8 @@ export const KOREAN_FOLK_GAMES: FolkGameDef[] = [
       'Don\'t bump into other worms — you\'ll lose length!'
     ],
     locationInVillage: {
-      x: 88,
-      y: 60,
+      x: 85,
+      y: 46,
       buildingName: 'Bamboo Grove',
       buildingType: 'tree'
     }
